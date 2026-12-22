@@ -15,8 +15,8 @@ No API key. Runs on your own Claude plan.
 </p>
 
 <p align="center">
-<a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4"><img src="docs/vlog.jpg" width="820" alt="Velo editing a travel vlog by voice and playing both cuts in its own window"></a><br>
-<b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">▶ Watch the film (7:31, 720p)</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-1080p.mp4">1080p</a>
+<img src="docs/demo.gif" width="760" alt="Velo racing three designs, drawing a diagram, editing a vlog and building an app, all by voice"><br>
+<b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-highlight-720p.mp4">▶ 40-second highlight</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">Full film (7:31)</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-1080p.mp4">1080p</a>
 </p>
 
 Say **"race: build a café order screen"** and three Claude workers build three different designs in front of you, in about 30 to 50 seconds. Say **"the second one, bigger buttons"** and it is yours.
@@ -49,6 +49,8 @@ git clone https://github.com/Cogit-prog/velo.git && cd velo
 ./build.sh
 open build/Velo.app
 ```
+
+Or skip the build: download [Velo-0.1.0-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.1.0/Velo-0.1.0-macos.zip) (Apple silicon and Intel). It is not notarized, so macOS blocks the first launch: open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine Velo.app`. Either way you need [Claude Code](https://claude.com/claude-code) installed and signed in.
 
 Grant Accessibility, Screen Recording, Microphone and Speech Recognition when asked, then press **⌥Space** and talk, or **⌥⇧Space** and type. Things to try:
 
