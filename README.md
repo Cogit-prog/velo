@@ -231,6 +231,10 @@ build/Velo.app/Contents/MacOS/Velo --selftest   # parser and safety checks, no s
 
 Issues and pull requests are welcome.
 
+## Contact
+
+Questions, ideas, or collaboration: [amper200191@gmail.com](mailto:amper200191@gmail.com), or open an issue.
+
 ## About the film
 
 The screen recordings in the film are real Velo sessions, sped up where marked. The live-action scenes were made with generative AI, the voices are synthetic, and the music is AI-generated. No real people appear in it.
