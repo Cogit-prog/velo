@@ -1,13 +1,15 @@
 import AppKit
 import WebKit
 
-/// Example window: when the user is confused, shows an example screen drawn by the brain (HTML+CSS, animations included) in a small floating window.
+/// Example window: when the user is confused, shows an example (HTML+CSS, animations included) in a small floating window.
+/// The user's own apps and desktop are never imitated: real captures are inserted instead (see Real).
 /// Scripts are off and outside resources are blocked (a display-only window).
 enum Show {
     private static var panel: NSPanel?
     private static var web: WKWebView?
 
-    static func present(title: String, html: String) {
+    static func present(title: String, html raw: String) {
+        let html = Real.fill(raw)          // fill velo:screen and friends with pictures taken just now
         DispatchQueue.main.async {
             let size = CGSize(width: 760, height: 500)
             if panel == nil {

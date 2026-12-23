@@ -327,6 +327,9 @@ if args.contains("--selftest") {
     expect(Overlay.readTime("OK") == 2.5 && Overlay.readTime(String(repeating: "あ", count: 400)) == 9 && abs(Overlay.readTime(String(repeating: "あ", count: 60)) - 3.9) < 0.01, "bubble: stays up just long enough to read")
     expect(abs(OverlayView.typeTime(String(repeating: "あ", count: 34)) - 2) < 0.01 && OverlayView.typeTime(String(repeating: "あ", count: 500)) == 6, "bubble: typewriter duration")
     expect(!Scout.scrub("\(NSHomeDirectory())/Desktop in Numbers pivot").contains(NSUserName()) && Scout.scrub(" Numbers pivot ") == "Numbers pivot", "scout: scrub personal info from query")
+    let old = Recall.compose([Recall.Turn(at: Date(), user: "fix the script", did: ["Open Terminal"], said: "Fixed.", code: "[folder ~/x] done", end: "done")], fresh: true)
+    expect(old.contains("fix the script") && old.contains("Coding hand's answer") && old.contains("not a new instruction") && Recall.compose((0..<300).map { _ in Recall.Turn(at: Date(), user: String(repeating: "a", count: 400), did: [], said: String(repeating: "b", count: 400), code: nil, end: "done") }, fresh: true).count < 7000, "recall: earlier conversation, within its size")
+    expect(Real.rescue("<p>plain steps</p>") == nil && Real.rescue("<div style='position:absolute'>your desktop</div>")?.contains("velo:desktop") == true, "examples: mock-up becomes the real desktop")
     expect(Resume.prompt(Resume.Work(text: "Make a note", at: Date(), steps: ["Open Notes"], why: "stopped")).contains("Open Notes"), "resume: continuation prompt")
     expect(Race.extract("```html\n<!DOCTYPE html><html><body><p>A</p><script>let a = ", final: false) == "<!DOCTYPE html><html><body><p>A</p>" && Race.extract("x <!DOCTYPE html><html></html> end", final: true) == "<!DOCTYPE html><html></html>", "race: extract HTML while generating")
     // English commands
@@ -379,6 +382,7 @@ if let i = args.firstIndex(of: "--ask"), i + 1 < args.count {
     agent.dryRun = true
     agent.warmUp()                       // Measure with the brain pre-warmed, like the real app
     var qs = Array(args[(i + 1)...])
+    if let k = qs.firstIndex(of: "--recall") { Agent.recallInTest = true; qs.remove(at: k) }
     if let k = qs.firstIndex(of: "--shot"), k + 1 < qs.count { Screen.testShot = qs[k + 1]; qs.removeSubrange(k...(k + 1)) }
     for q in qs {                        // Several instructions can be tested in one go
         print("\n▶ \(q)")

@@ -243,11 +243,12 @@ final class Agent {
         }
         // Unfinished work: "pick up where you left off" → continue with what remains, "forget the unfinished work" → drop it
         if !isBusy, Resume.asksForget(text) { Resume.clear(); overlay?.say("Forgot the unfinished work.", for: 4); return }
+        if !isBusy, text.count <= 40, ["forgetthisconversation", "forgetourconversation", "forgettheconversation", "clearconversation", "clearourconversation", "cleartheconversation"].contains(where: { Routes.key(low).contains($0) }) { Recall.clear(); brain.stop(); turns = 0; warmUp(); overlay?.say("Cleared the conversation memory.", for: 4); return }
         if !isBusy, Resume.asksResume(text) {
             let cw = Resume.crew
             if let w = Resume.pending { log("resume  \(w.text)"); resumeText = w.text; resumeKeep = w.steps; text = Resume.prompt(w) }
             else if !cw.isEmpty { Resume.crew = []; Crew.shared.assign(cw.map { $0.task }.joined(separator: " and ")); return }
-            else { overlay?.say("There's no unfinished work.", for: 4); return }
+            else if Recall.turns.isEmpty { overlay?.say("There's nothing to continue.", for: 4); return }     // no unfinished job, but the brain can continue from the earlier conversation
         }
         if let cmd = Promises.match(text) { log("promise \(text) → \(cmd)"); text = cmd }
         lock.lock()
@@ -265,7 +266,10 @@ final class Agent {
             while true {
                 self.finishedOK = false
                 Resume.begin(self.resumeText ?? t, keep: self.resumeKeep); self.resumeText = nil; self.resumeKeep = []
+                self.finalSay = ""; self.codeSaid = nil; self.asked = false
                 self.run(t)
+                if !self.dryRun, !self.wasIgnored { Recall.add(t, did: Journal.last, said: self.finalSay, code: self.codeSaid, end: self.stopped ? "stopped midway" : self.finishedOK || !self.asked ? "done" : "not finished", known: self.asked) }
+                self.wasIgnored = false
                 Resume.end(finished: self.finishedOK, why: self.stopped ? "stopped at your request" : "could not finish")
                 // If more words arrived while finishing, don't drop them: carry on with them
                 self.lock.lock()
@@ -309,6 +313,8 @@ final class Agent {
     }
     /// During guide mode (the user is the one clicking) the user's mouse is not treated as taking over
     private var guideAt = Date.distantPast
+    private var finalSay = "", codeSaid: String?, asked = false, wasIgnored = false     // what goes into the conversation memory
+    private var toldGen = -1             // the brain that has been given the earlier conversation
     private var finishedOK = false       // whether this job ran to the end (used for unfinished-work memory)
     private var resumeText: String?, resumeKeep: [String] = []     // original request and steps already done, for a resumed job
     private var yielded = false          // whether Velo stepped aside for the user during this step
@@ -339,6 +345,7 @@ final class Agent {
     private static let touching: Set<String> = ["click", "type", "key", "drag"]          // actions that are previewed before they run
     private static let drawing: Set<String> = ["show", "point", "arrow", "highlight", "underline", "label", "note", "warn", "clear", "wait", "waitclick", "guide", "look", "watch", "todo", "check", "style", "ref", "sketch"]
 
+    static var recallInTest = false      // use the conversation memory in test mode too (--recall)
     private func run(_ text: String) {
         let began = Date()
         func took() -> String { String(format: "%.1fs", Date().timeIntervalSince(began)) }
@@ -374,7 +381,11 @@ final class Agent {
         // Restart the brain when the conversation gets long (so old screenshots don't pile up). Swaps while idle are done ahead by tick.
         if turns > 30 { brain.stop(); turns = 0 }
         let nowF = DateFormatter(); nowF.locale = Locale(identifier: "en_US"); nowF.dateFormat = "EEEE, MMMM d, yyyy h:mm a"
-        var message = "[Now] \(nowF.string(from: Date()))\nUser said: «\(text)»"
+        if !brain.isRunning { _ = brain.start() }
+        let memo = dryRun && !Agent.recallInTest ? "" : Recall.brief(fresh: brain.generation != toldGen)
+        if !memo.isEmpty { log("recall \(brain.generation != toldGen ? "all" : "missed") \(memo.count) chars") }
+        toldGen = brain.generation; asked = true
+        var message = memo + "[Now] \(nowF.string(from: Date()))\nUser said: «\(text)»"
         var approved = false
         var done: [[String: Any]] = []     // actions actually performed (candidates to remember)
         var clean = true                   // whether it finished without blocks, confirmations or extra instructions
@@ -511,8 +522,8 @@ final class Agent {
                 if let f = found { message += "\nLooked-up method (read from the web; if it differs from the screen, trust the screen): " + String(f.prefix(1800)); found = nil }
                 continue
             }
-            if plan.ignore, list.isEmpty { overlay?.status(dryRun ? "Ignored" : "Listening", .systemGreen); if dryRun { print("(judged not to be a request; ignored)") }; return }
-            if !plan.say.isEmpty { overlay?.say(plan.say); if dryRun { print("say: \(plan.say)") } }
+            if plan.ignore, list.isEmpty { wasIgnored = true; overlay?.status(dryRun ? "Ignored" : "Listening", .systemGreen); if dryRun { print("(judged not to be a request; ignored)") }; return }
+            if !plan.say.isEmpty { finalSay = plan.say; overlay?.say(plan.say); if dryRun { print("say: \(plan.say)") } }
             else if restoreSaid, !prevSaid.isEmpty { overlay?.say(prevSaid) }
             restoreSaid = false
             if let q = plan.confirm, list.isEmpty {
@@ -521,6 +532,7 @@ final class Agent {
                 overlay?.say("Canceled."); overlay?.status("Listening", .systemGreen); return
             }
             if plan.done && notes.isEmpty {
+                codeResult = nil                     // the coding hand's answer reaches the next question through the conversation memory (codeSaid)
                 // 3) A job that finished cleanly is remembered as a route
                 if cfg.learnRoutes, !dryRun, clean, !done.isEmpty, done.allSatisfy(Routes.learnable) { Routes.learn(text, steps: done); learned = true }
                 log("done \(took())  \(text)"); finishedOK = true
@@ -751,7 +763,7 @@ final class Agent {
         Journal.action(a, app: "Claude Code", target: dir, result: out == nil ? "failed" : sec)
         log("code \(sec)  \(task.prefix(60))")
         guard let out = out else { return stopped ? "Canceled: stopped" : "The coder (Claude Code) did not answer" }
-        codeResult = out
+        codeResult = out; codeSaid = "[folder \((dir as NSString).abbreviatingWithTildeInPath)] " + out
         let short = out.count > 260 ? String(out.prefix(260)) + "…" : out
         overlay?.say("\(short)  (\(sec))"); if dryRun { print("coding result (\(sec)): \(out)") }
         return nil
