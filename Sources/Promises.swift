@@ -2,7 +2,7 @@ import Foundation
 
 /// Shortcut phrases the user set by voice: a short phrase (trigger) → the sentence to carry out
 enum Promises {
-    static let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".velo/promises.json")
+    static let file = Config.dir.appendingPathComponent("promises.json")
     static func load() -> [String: String] {
         (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] } ?? [:]
     }

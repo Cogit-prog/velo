@@ -130,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         m.addItem(withTitle: "Type an Instruction  (⌥⇧Space)", action: #selector(showInput), keyEquivalent: "")
         m.addItem(withTitle: "Stop  (Esc twice)", action: #selector(stopNow), keyEquivalent: "")
         m.addItem(withTitle: "Live Diagram On/Off", action: #selector(toggleSketch), keyEquivalent: "")
+        m.addItem(withTitle: "Velo Pact (friends)", action: #selector(openPact), keyEquivalent: "")
         m.addItem(.separator())
         let mm = NSMenu()
         for (i, x) in Config.models.enumerated() { let it = mm.addItem(withTitle: x.name, action: #selector(pickModel(_:)), keyEquivalent: ""); it.tag = i; it.target = self }
@@ -180,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     return
                 }
             }
-            log("heard  \(t)"); self?.overlay.heard(t); self?.agent.submit(t)
+            log("heard  \(t)"); Remote.heardHere(); self?.overlay.heard(t); self?.agent.submit(t)
         }
         // Read answers aloud (only when enabled). Listening pauses meanwhile so Velo does not hear its own voice as an instruction.
         if cfg.speak {
@@ -203,6 +204,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.onCancel = { [weak self] in if self?.confirming == true { self?.agent.answerConfirm(false) } }
         agent.onConfirmNeeded = { [weak self] q in self?.confirming = true; self?.panel.show(prompt: "Enter = go ahead, Esc = cancel") }
         agent.onConfirmDone = { [weak self] in self?.confirming = false; self?.panel.orderOut(nil) }
+        // Words from the Velo iPad app (only if ipad/setup.sh has been run)
+        Remote.onSay = { [weak self] t in self?.overlay.heard(t); self?.agent.submit(t) }
+        Remote.onStop = { [weak self] in self?.agent.stop() }
+        Remote.onConfirm = { [weak self] ok in self?.agent.answerConfirm(ok) }
+        Remote.busy = { [weak self] in self?.agent.isBusy ?? false }
+        Remote.start()
+        if UserDefaults.standard.bool(forKey: "pactRelay") { _ = Pact.startRelay() }
+        Pact.shared.resume(cfg: cfg)
 
         // Permissions: Accessibility (click, type), Screen Recording (see)
         let ax = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
@@ -250,6 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func showInput() { NSApp.activate(ignoringOtherApps: true); panel.show(prompt: "Type what you want, then Enter") }
     @objc func stopNow() { agent.stop() }
+    @objc func openPact() { PactWindow.show() }
     @objc func toggleSketch() { agent.toggleSketch() }
     @objc func openJournal() { try? FileManager.default.createDirectory(at: Journal.dir, withIntermediateDirectories: true); NSWorkspace.shared.open(Journal.dir) }
     @objc func pickModel(_ it: NSMenuItem) { let id = Config.models[it.tag].id; DispatchQueue.global().async { self.agent.setModel(id) } }
@@ -264,6 +274,14 @@ if args.contains("--outline") {      // Development: print the frontmost app's a
     Thread.sleep(forTimeInterval: 3); print(Hands.outline(scale: 2, limit: 200, budget: 1.5)); exit(0)
 }
 if let i = args.firstIndex(of: "--voicescore") { VoiceLock.scoreFiles(Array(args[(i + 1)...])); exit(0) }
+if let i = args.firstIndex(of: "--pact-relay") {      // the mailbox alone, for example on a Mac that is always on: Velo --pact-relay [port]
+    guard Pact.startRelay(port: i + 1 < args.count ? UInt16(args[i + 1]) ?? 8797 : 8797) else { print("Could not open the port."); exit(1) }
+    print("Mailbox open on this Mac. Share it over HTTPS, for example: tailscale serve --bg 8797\nThen give your friends  https://<that address>/\(Pact.door)"); fflush(stdout); dispatchMain()
+}
+if args.contains("--pact") {      // only the Pact window, without the rest of Velo
+    let app = NSApplication.shared; app.setActivationPolicy(.regular); Pact.shared.resume(cfg: Config.load()); PactWindow.show(); app.run()
+}
+if args.contains("--pact-selftest") { exit(PactTest.run() ? 0 : 1) }
 if args.contains("--selftest") {
     var ok = true
     func expect(_ c: Bool, _ name: String) { print((c ? "PASS  " : "FAIL  ") + name); if !c { ok = false } }
@@ -327,12 +345,21 @@ if args.contains("--selftest") {
     expect(Overlay.readTime("OK") == 2.5 && Overlay.readTime(String(repeating: "あ", count: 400)) == 9 && abs(Overlay.readTime(String(repeating: "あ", count: 60)) - 3.9) < 0.01, "bubble: stays up just long enough to read")
     expect(abs(OverlayView.typeTime(String(repeating: "あ", count: 34)) - 2) < 0.01 && OverlayView.typeTime(String(repeating: "あ", count: 500)) == 6, "bubble: typewriter duration")
     expect(!Scout.scrub("\(NSHomeDirectory())/Desktop in Numbers pivot").contains(NSUserName()) && Scout.scrub(" Numbers pivot ") == "Numbers pivot", "scout: scrub personal info from query")
+    expect(Pad.takes("open YouTube on my iPad", open: false) && !Pad.takes("open YouTube", open: false) && Pad.takes("play the next episode", open: true) && !Pad.takes("open Notes on my Mac", open: true) && !Pad.takes("new conversation", open: true), "iPad: which device")
+    expect(Pad.device("open Maps on my iPhone") == "iPhone" && Pad.device("on the iPad, open Maps") == "iPad" && Pad.device("open Maps") == nil && !Pad.names("how much is the iPhone 17") && !Pad.names("write about iPhone sales") && !Pad.names("buy the case on the iPhone 17 page") && Pad.appToOpen("open Maps on my iPhone") == "Maps" && Pad.isClose("close the iPhone window") && Remote.aim("open Maps", "ipad", "iPhone") == "on the iPhone, open Maps", "iPhone: which device")
+    expect(Pad.playWord("pause it") == false && Pad.playWord("on the iPad, resume") == true && Pad.playWord("play the next episode") == nil, "iPad: play and pause")
+    expect(Pad.appToOpen("open YouTube on my iPad") == "YouTube" && Pad.appToOpen("On the iPad, open the Netflix app") == "Netflix" && Pad.appToOpen("open Safari and search for cafes") == nil && Pad.appToOpen("open the wifi settings in Settings") == nil && Pad.isClose("Close the iPad window.") && !Pad.isClose("close the tab on the iPad"), "iPad: open and close")
+    expect(IPad.plain("P\u{feff}a\u{200b}y") == "Pay" && IPad.risky("P\u{feff}ay") == false && IPad.risky(IPad.plain("P\u{feff}ay now")) && IPad.risky("Get") && IPad.risky("$4.99") && !IPad.risky("Widgets"), "iPad: buttons to ask about")
+    expect(Remote.aim("open YouTube", "ipad") == "on the iPad, open YouTube" && Remote.aim("open Notes", "mac") == "on my Mac, open Notes" && Remote.aim("close the iPad", "mac") == "close the iPad" && !Remote.same("a", "b") && Remote.same("ab", "ab"), "remote: where to send it")
     let old = Recall.compose([Recall.Turn(at: Date(), user: "fix the script", did: ["Open Terminal"], said: "Fixed.", code: "[folder ~/x] done", end: "done")], fresh: true)
     expect(old.contains("fix the script") && old.contains("Coding hand's answer") && old.contains("not a new instruction") && Recall.compose((0..<300).map { _ in Recall.Turn(at: Date(), user: String(repeating: "a", count: 400), did: [], said: String(repeating: "b", count: 400), code: nil, end: "done") }, fresh: true).count < 7000, "recall: earlier conversation, within its size")
     expect(Real.rescue("<p>plain steps</p>") == nil && Real.rescue("<div style='position:absolute'>your desktop</div>")?.contains("velo:desktop") == true, "examples: mock-up becomes the real desktop")
     expect(Brain.explain("API Error: Opus 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup)").contains("new conversation") && Brain.explain("You've hit your 5-hour limit · resets 12:50am (Asia/Seoul)").contains("12:50am") && Brain.explain("Please run /login · API Error: 401").contains("claude auth login") && !Brain.explain("").contains("auth login"), "errors: says the actual reason")
     expect(Resume.prompt(Resume.Work(text: "Make a note", at: Date(), steps: ["Open Notes"], why: "stopped")).contains("Open Notes"), "resume: continuation prompt")
     expect(Race.extract("```html\n<!DOCTYPE html><html><body><p>A</p><script>let a = ", final: false) == "<!DOCTYPE html><html><body><p>A</p>" && Race.extract("x <!DOCTYPE html><html></html> end", final: true) == "<!DOCTYPE html><html></html>", "race: extract HTML while generating")
+    let mon = Date(timeIntervalSince1970: 1_798_446_000)      // a fixed day for the test
+    let sat = { () -> String in let c = Calendar.current, f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f.string(from: c.date(byAdding: .day, value: (7 - c.component(.weekday, from: mon) + 7) % 7, to: mon)!) }()
+    expect(Pact.parse("Ask Ben's Velo if he's free on Saturday evening.", friends: ["Ann", "Ben"], now: mon) == .ask("Ben", day: sat, part: "evening") && Pact.parse("ask Benjamin if he's free tomorrow", friends: ["Ben"], now: mon) == .none && Pact.parse("open Pact", friends: []) == .show && Pact.parse("disconnect everyone", friends: []) == .cut && Pact.parse("ask Ben if he is free", friends: ["Ben"]) == .badDay("Ben") && Pact.parse("open Safari", friends: ["Ben"]) == .none, "Pact: the owner's words")
     // English commands
     expect(Agent.saysYes("yes") && Agent.saysYes("ok go ahead") && !Agent.saysYes("look at this") && !Agent.saysYes("don't do it") && Agent.saysNo("no") && !Agent.saysNo("i know"), "English: yes / no as whole words")
     expect(Quick.match("open Safari") != nil && Quick.match("open it") == nil && Quick.match("open Safari and go to apple.com") == nil, "English: quick route, open app")
@@ -378,6 +405,17 @@ if let i = args.firstIndex(of: "--hear"), i + 1 < args.count {      // developme
     exit(0)
 }
 if args.contains("--listen") { DistributedNotificationCenter.default().postNotificationName(Notification.Name("app.velo.mac.listen"), object: nil, userInfo: nil, deliverImmediately: true); exit(0) }
+if let i = args.firstIndex(of: "--pad"), i + 1 < args.count {      // development: run on the paired iPad and print each step (everything that needs approval is declined)
+    Pad.testing = true
+    let agent = Agent(cfg: Config.load(), overlay: nil), qs = Array(args[(i + 1)...])
+    let app = NSApplication.shared; app.setActivationPolicy(.accessory)
+    agent.onConfirmNeeded = { q in print("Asked: \(q) → declined"); agent.answerConfirm(false) }
+    DispatchQueue.global().async {
+        for q in qs { print("\n▶ \(q)"); Journal.mute = true; if !agent.runPad(q) { print("(handed back to the Mac)") } }
+        exit(0)
+    }
+    app.run()
+}
 if let i = args.firstIndex(of: "--ask"), i + 1 < args.count {
     let agent = Agent(cfg: Config.load(), overlay: nil)
     agent.dryRun = true

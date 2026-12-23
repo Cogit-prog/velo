@@ -24,7 +24,8 @@ struct Config: Codable {
     var locale: String = "en-US"             // speech recognition language, e.g. en-US, ja-JP, de-DE
     var sketchModel: String = ""             // brain that draws live diagrams (empty = same as model)
 
-    static let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".velo")
+    /// Settings and memory. VELO_HOME points a development copy at its own folder.
+    static let dir = ProcessInfo.processInfo.environment["VELO_HOME"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".velo")
     static let file = dir.appendingPathComponent("config.json")
 
     /// Brains to choose from (spoken name → model).

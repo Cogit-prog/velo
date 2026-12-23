@@ -6,10 +6,12 @@
   <key>CFBundleIdentifier</key><string>app.velo.mac</string>
   <key>CFBundleExecutable</key><string>Velo</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.1</string>
-  <key>CFBundleVersion</key><string>3</string>
+  <key>CFBundleShortVersionString</key><string>0.3.0</string>
+  <key>CFBundleVersion</key><string>4</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Velo uses the microphone to hear your spoken instructions.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>If you allow it for a friend, Velo Pact checks whether you are free or busy. Only that one word is shared.</string>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSSpeechRecognitionUsageDescription</key><string>Velo uses speech recognition to turn what you say into text.</string>
 </dict></plist>

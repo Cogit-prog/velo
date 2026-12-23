@@ -172,6 +172,13 @@ final class Agent {
             return
         }
         if VoiceLock.shared.handle(text) { return }
+        if !dryRun, !Sketch.active, !Teach.active, Pact.shared.handle(text, say: { self.overlay?.say($0, for: 6) }) { return }      // "open Pact", "ask Ben if he's free on Saturday"
+        // iPad mode: words meant for the iPad go straight there
+        if Pad.isClose(text) { if isBusy, padBusy { stop() }; Pad.close(); overlay?.say("Closed the \(IPad.kind) window.", for: 4); return }
+        if isBusy ? padBusy : (cfg.wakeWord.isEmpty && !Sketch.active && !Teach.active && Pad.takes(text)) {
+            if isBusy, text.count <= 20, Agent.saysStop(low) { stop("Stopped."); return }
+            enqueue(text); return
+        }
         // "show it", "open the app", "run it" right after coding: the page the coder just built opens in a Velo window
         if text.count <= 32, Date().timeIntervalSince(coder.lastUse) < 900, let d = coder.currentDir,
            ["show it", "open it", "run it", "show me", "open the app", "show the app", "run the app", "launch it", "try it"].contains(where: { low.contains($0) }),
@@ -252,6 +259,11 @@ final class Agent {
             else if Recall.turns.isEmpty { overlay?.say("There's nothing to continue.", for: 4); return }     // no unfinished job, but the brain can continue from the earlier conversation
         }
         if let cmd = Promises.match(text) { log("promise \(text) → \(cmd)"); text = cmd }
+        enqueue(text)
+    }
+
+    private func enqueue(_ text: String) {
+        let low = text.lowercased()
         lock.lock()
         if busy {
             // Words that arrive while working: pace changes apply on the spot; anything else cuts the current step and is taken into the next one
@@ -267,9 +279,9 @@ final class Agent {
             while true {
                 self.finishedOK = false
                 Resume.begin(self.resumeText ?? t, keep: self.resumeKeep); self.resumeText = nil; self.resumeKeep = []
-                self.finalSay = ""; self.codeSaid = nil; self.asked = false
+                self.finalSay = ""; self.codeSaid = nil; self.asked = false; self.padRan = false
                 self.run(t)
-                if !self.dryRun, !self.wasIgnored { Recall.add(t, did: Journal.last, said: self.finalSay, code: self.codeSaid, end: self.stopped ? "stopped midway" : self.finishedOK || !self.asked ? "done" : "not finished", known: self.asked) }
+                if !self.dryRun, !self.wasIgnored { Recall.add(t, did: Journal.last, said: self.finalSay, code: self.codeSaid, end: self.stopped ? "stopped midway" : self.finishedOK || !self.asked ? "done" : "not finished", known: self.asked && !self.padRan) }
                 self.wasIgnored = false
                 Resume.end(finished: self.finishedOK, why: self.stopped ? "stopped at your request" : "could not finish")
                 // If more words arrived while finishing, don't drop them: carry on with them
@@ -314,6 +326,10 @@ final class Agent {
     }
     /// During guide mode (the user is the one clicking) the user's mouse is not treated as taking over
     private var guideAt = Date.distantPast
+    private lazy var padBrain = Brain(cfg: cfg, prompt: Pad.prompt)
+    private var padTurns = 0, padRan = false          // padRan: the iPad brain did this job
+    private var padFlag = false
+    private var padBusy: Bool { lock.lock(); defer { lock.unlock() }; return padFlag }
     private var finalSay = "", codeSaid: String?, asked = false, wasIgnored = false     // what goes into the conversation memory
     private var toldGen = -1             // the brain that has been given the earlier conversation
     private var finishedOK = false       // whether this job ran to the end (used for unfinished-work memory)
@@ -353,6 +369,7 @@ final class Agent {
         Journal.begin(text)
         prevSaid = overlay?.currentSaid ?? ""; restoreSaid = false; lookups = 0; found = nil
         overlay?.clearMarks(); overlay?.say(""); overlay?.todo([])
+        if !dryRun, Pad.takes(text), runPad(text) { return }
         // 0) Instant route: words with only one possible meaning are done on the spot without asking
         if cfg.quick, let q = Quick.match(text) {
             overlay?.status("Instant ⚡", .systemYellow)
@@ -609,6 +626,7 @@ final class Agent {
         case .allow: break
         }
         var a = a
+        if type == "ipad" { _ = runPad(a["task"] as? String ?? "", handed: true); return nil }
         if type == "code" { return code(a) }
         if type == "lookup" { return lookup(a) }
         if type == "look" {
@@ -875,5 +893,123 @@ final class Chan {
         cond.lock(); defer { cond.unlock() }
         if items.isEmpty, wait > 0 { _ = cond.wait(until: Date().addingTimeInterval(wait)) }
         return items.isEmpty ? nil : items.removeFirst()
+    }
+}
+
+// MARK: iPad mode
+extension Agent {
+    /// Ask for approval. If the job came from the iPad app, bring that app to the front to answer there, then go back.
+    private func padConfirm(_ q: String) -> Bool {
+        guard Remote.asking else { return confirm(q) }
+        let pad = Pad.hand, was = pad.front()
+        if !was.isEmpty, was != Remote.app { try? pad.perform(["type": "open", "app": Remote.app]) }
+        let ok = confirm(q)
+        if !was.isEmpty, was != Remote.app { try? pad.perform(["type": "open", "app": was]); Pad.settle(max: 1.5) }
+        return ok
+    }
+    /// Works on the iPad. false = it was not an iPad job after all (the main brain takes over).
+    @discardableResult
+    func runPad(_ text: String, handed: Bool = false) -> Bool {
+        lock.lock(); padFlag = true; lock.unlock()
+        defer { lock.lock(); padFlag = false; lock.unlock(); Pad.caption("") }
+        if let k = Pad.device(text), k != IPad.kind { IPad.kind = k; Pad.lastApp = ""; Pad.close(); padBrain.stop(); padTurns = 0; padBrain = Brain(cfg: cfg, prompt: Pad.prompt) }
+        let pad = Pad.hand, began = Date()
+        func end(_ say: String, ok: Bool) -> Bool {
+            padRan = true; asked = true; finalSay = say; finishedOK = ok
+            if !say.isEmpty { overlay?.say(say) }
+            // if a job from the iPad app failed or needs an answer, bring the Velo app to the front so the user can see it
+            let f = pad.front(); if !f.isEmpty, f != Remote.app, f != "com.apple.springboard" { Pad.lastApp = f }
+            if Remote.floating { try? pad.perform(["type": "open", "app": Remote.app]) }
+            else if Remote.asking, !say.isEmpty, !ok || say.contains("?") { try? pad.perform(["type": "open", "app": Remote.app]) }
+            overlay?.status("Listening", .systemGreen); log(String(format: "ipad %@ %.1fs  %@  → %@", ok ? "done" : "not finished", Date().timeIntervalSince(began), text, say))
+            if Pad.testing { print("Says: \(say)  [\(ok ? "done" : "not finished") \(String(format: "%.1f", Date().timeIntervalSince(began)))s]") }
+            return true
+        }
+        overlay?.status("Connecting to \(IPad.kind)", .systemTeal); overlay?.doing("Connecting to \(IPad.kind)")
+        do { try pad.start() } catch { return end("I could not connect to the \(IPad.kind). " + "\(error)".prefix(240), ok: false) }
+        if pad.locked() { return end("The \(IPad.kind) is locked. Unlock it and ask me again.", ok: false) }
+        Pad.show()
+        // just opening an app needs no model
+        if let app = Pad.appToOpen(text), pad.hasApp(app) {
+            Pad.caption("Opening \(app)")
+            do { try pad.perform(["type": "open", "app": app]) } catch { return end("\(error)", ok: false) }
+            if Remote.floating { Pad.settle(max: 2) }
+            Journal.action(["type": "open", "app": app], app: IPad.kind, target: "", result: "\(IPad.kind), instant route")
+            return end("Opened \(app) on the \(IPad.kind).", ok: true)
+        }
+        // if the Velo app is in front, bring back the app we were working in
+        if !Pad.lastApp.isEmpty, pad.front() == Remote.app { try? pad.perform(["type": "open", "app": Pad.lastApp]); Pad.settle(max: 1.2) }
+        if let want = Pad.playWord(text) {
+            overlay?.status("Working on \(IPad.kind)", .systemBlue)
+            if let r = Pad.play(want) { Journal.action(["type": "click"], app: IPad.kind, target: want ? "Play" : "Pause", result: "\(IPad.kind), instant route"); return end(r, ok: true) }
+        }
+        if padTurns > 24 { padBrain.stop(); padTurns = 0 }
+        let fresh = padTurns == 0 || !padBrain.isRunning
+        let past = fresh && !Pad.testing ? Recall.turns.filter { $0.did.contains { $0.contains("\(IPad.kind)") } }.suffix(4) : []
+        var message = (past.isEmpty ? "" : Recall.compose(Array(past), fresh: true)) + "User: «\(text)»"
+        var approved = false
+        for step in 1...20 {
+            if stopped { return end("", ok: false) }
+            overlay?.status("Looking at \(IPad.kind)", .systemTeal); overlay?.doing("Looking at \(IPad.kind)"); Pad.caption("Looking")
+            let app = pad.front()
+            if cfg.redactApps.contains(where: { app.localizedCaseInsensitiveContains($0) }) || app.lowercased().contains("1password") || app == "com.apple.Passwords" {
+                return end("A password app is open, so I did not look at the screen.", ok: false)
+            }
+            var seen = try? pad.shot()
+            if seen == nil { overlay?.status("Reconnecting to \(IPad.kind)", .systemTeal); Pad.caption("Reconnecting"); if (try? pad.start()) != nil { seen = try? pad.shot() } }     // switched between cable and Wi-Fi
+            guard let shot = seen else { return end("I could not see the \(IPad.kind) screen. Check the connection (cable or same Wi-Fi) and that it is unlocked.", ok: false) }
+            let marks = (try? pad.elements()) ?? []
+            if cfg.keepShots, !Pad.testing { Journal.shot(shot.jpeg, step: step) }
+            let more = takeExtra()
+            var ctx = "\nApp in front: \(app)\nPicture size: \(Int(shot.size.width))x\(Int(shot.size.height))"
+            if !marks.isEmpty { ctx += "\nElements on screen (id kind 'name' @picture coordinates):\n" + marks.filter { $0.kind != "Key" }.prefix(110).map { "\($0.id) \($0.kind) '\($0.name)' @\($0.x),\($0.y)" }.joined(separator: "\n") }
+            if !more.isEmpty { ctx += "\nThe user added (latest instruction): " + more.map { "«\($0)»" }.joined(separator: " ") }
+            overlay?.status("Thinking", .systemPurple); overlay?.doing("Thinking"); Pad.caption("Thinking")
+            let raw = padBrain.ask(text: message + ctx, jpeg: shot.jpeg); padTurns += 1
+            guard let raw = raw else { let why = padBrain.trouble; padBrain.stop(); padTurns = 0; return end(why, ok: false) }
+            if Pad.testing { print("step \(step) [\(app)] \(String(format: "%.1f", Date().timeIntervalSince(began)))s: \(raw.replacingOccurrences(of: "\n", with: " "))") }
+            log("ipad step \(step)  " + raw.replacingOccurrences(of: "\n", with: " "))
+            if raw.contains("\"mac\":true"), !handed { Pad.close(); return false }
+            guard let plan = Plan.parse(raw) else { return end("I could not read the answer.", ok: false) }
+            if plan.ignore { wasIgnored = true; padRan = true; overlay?.status("Listening", .systemGreen); return true }
+            if let q = plan.confirm {
+                Pad.caption("Waiting for your OK")
+                guard padConfirm(q) else { return end("Cancelled.", ok: false) }
+                approved = true; message = "The user approved. Do only the action you just asked about."; continue
+            }
+            var notes: [String] = []
+            for var a in plan.actions {
+                if stopped { return end("", ok: false) }
+                if hasExtra { notes.append("the user added something, so the remaining actions were not done"); break }
+                a["approved"] = nil                           // only the user approves; drop anything the model wrote here
+                let type = a["type"] as? String ?? ""
+                let name = (a["id"] as? String).flatMap { id in pad.last.first { $0.id == id }?.name } ?? ""
+                overlay?.status("Working on \(IPad.kind)", .systemBlue); overlay?.doing("Working on \(IPad.kind)")
+                Pad.caption(name.isEmpty ? Journal.describe(a) : "Tap '\(name)'")
+                if let p = pad.spot(a) { Pad.glide(p); if stopped { return end("", ok: false) } }
+                if type == "point" { Pad.caption(a["text"] as? String ?? "Right here"); Pad.tap(); Thread.sleep(forTimeInterval: 2.5); continue }
+                do {
+                    // a return that sends a message has no button name to check, so ask separately
+                    let sends = (type == "key" && ["return", "enter"].contains((a["keys"] as? String ?? "").lowercased())) || (type == "type" && (a["text"] as? String ?? "").contains("\n"))
+                    if sends, !approved, IPad.messengers.contains(where: { app.hasPrefix($0) }) { throw IPad.NeedsConfirm(label: "return (send the message)") }
+                    if type == "click" { Pad.tap() }
+                    if approved { a["approved"] = true }
+                    try pad.perform(a)
+                    if type == "drag", let x = (a["x2"] as? NSNumber)?.doubleValue, let y = (a["y2"] as? NSNumber)?.doubleValue { Pad.glide(CGPoint(x: x, y: y), sec: 0.2) }
+                    Journal.action(a, app: IPad.kind, target: name, result: "\(IPad.kind)")
+                } catch let e as IPad.NeedsConfirm {
+                    Pad.caption("Waiting for your OK")
+                    guard padConfirm("Press '\(e.label)' on the \(IPad.kind)?") else { Journal.action(a, app: IPad.kind, target: e.label, result: "\(IPad.kind), cancelled by the user"); return end("Cancelled.", ok: false) }
+                    a["approved"] = true
+                    do { try pad.perform(a); Journal.action(a, app: IPad.kind, target: e.label, result: "\(IPad.kind), approved") } catch { notes.append("\(error)"); break }
+                } catch { notes.append("\(error)"); if Pad.testing { print("  failed: \(error)") }; break }
+                if type == "click" || type == "open" || type == "url" { Pad.settle(max: type == "click" ? 1.2 : 3) }
+            }
+            approved = false
+            if plan.done, notes.isEmpty, !hasExtra { return end(plan.say, ok: true) }
+            Pad.settle(max: 2)
+            message = "[New screen] Carry on." + (notes.isEmpty ? "" : "\nResult: " + notes.joined(separator: " / "))
+        }
+        return end("I reached the step limit and stopped.", ok: false)
     }
 }

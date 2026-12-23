@@ -44,6 +44,7 @@ final class Brain {
     {"type":"style","size":"bigger","color":"red"}      (changes the size and color of the text in Velo's bubbles and labels. size is bigger, smaller, or a font size number (12~44). color is red, blue, green, yellow, black, white, purple, pink, gray, orange. To restore the defaults: {"type":"style","reset":true})
     {"type":"ref","title":"Reference","x":0,"y":0,"w":300,"h":200}   (lifts that part of the screen and keeps it open at the side as a reference picture window. For a file, use "path":"/absolute/path.png" instead of x,y,w,h; for a web image, "url":"https://…"; to close it, {"type":"ref","close":true})
     {"type":"sketch","text":"exactly what the user said"}      (turns on live diagram mode. From then on, what the user says is drawn as boxes and arrows in the Velo diagram window)
+    {"type":"ipad","task":"what to do on the iPad or iPhone, as the user said it, naming the device"}   (Velo looks at the user's paired iPad or iPhone and taps it: opening apps, searching, playing. Output only this one action with done=true and say "")
 
     Rules:
     1. In one turn, output several actions in a row only when they are certain. Stop at the point where the screen has to change before you can see what comes next, and leave done=false. You will then receive a new picture of the screen.

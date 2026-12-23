@@ -1,0 +1,16 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 77; objects = {
+A1 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Velo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+A2 = {isa = PBXFileSystemSynchronizedRootGroup; path = Velo; sourceTree = "<group>"; };
+A3 = {isa = PBXGroup; children = (A2, A4); sourceTree = "<group>"; };
+A4 = {isa = PBXGroup; children = (A1); name = Products; sourceTree = "<group>"; };
+B1 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+B2 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+B3 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+C1 = {isa = PBXNativeTarget; buildConfigurationList = D2; buildPhases = (B1, B2, B3); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A2); name = Velo; productName = Velo; productReference = A1; productType = "com.apple.product-type.application"; };
+E1 = {isa = PBXProject; buildConfigurationList = D1; developmentRegion = ko; knownRegions = (ko, en, Base); mainGroup = A3; productRefGroup = A4; projectDirPath = ""; projectRoot = ""; targets = (C1); };
+F1 = {isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; }; };
+F2 = {isa = XCBuildConfiguration; name = Release; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Velo; INFOPLIST_KEY_NSMicrophoneUsageDescription = "Velo listens while you speak an instruction."; INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Velo turns what you say into text and sends it to Velo on your Mac."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; PRODUCT_BUNDLE_IDENTIFIER = "$(VELO_APP_ID)"; PRODUCT_NAME = Velo; TARGETED_DEVICE_FAMILY = "1,2"; }; };
+D1 = {isa = XCConfigurationList; buildConfigurations = (F1); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+D2 = {isa = XCConfigurationList; buildConfigurations = (F2); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+}; rootObject = E1; }

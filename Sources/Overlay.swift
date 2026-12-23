@@ -311,7 +311,8 @@ final class OverlayView: NSView {
         cursor = p; if said.isEmpty { setNeedsDisplay(cursorRect(p)) } else { saidAnchor = p; needsDisplay = true }
     }
     /// Velo cursor: three chevrons (thin and faint at the top, thick and strong at the bottom). The tip of the lowest chevron is the click point. No text is attached.
-    private func drawCursor(_ p: CGPoint) {
+    private func drawCursor(_ p: CGPoint) { OverlayView.paintCursor(p) }
+    static func paintCursor(_ p: CGPoint) {
         let rows: [(tip: CGFloat, half: CGFloat, rise: CGFloat, w: CGFloat, c: NSColor)] = [
             (-21, 12.0, 9.5, 1.7, NSColor(calibratedRed: 0.93, green: 0.68, blue: 0.47, alpha: 1)),
             (-10.5, 12.5, 10.5, 3.2, NSColor(calibratedRed: 0.90, green: 0.57, blue: 0.33, alpha: 1)),
@@ -529,9 +530,9 @@ final class Overlay {
     private func ui(_ f: @escaping (OverlayView) -> Void) {
         if Thread.isMainThread { f(view) } else { DispatchQueue.main.async { f(self.view) } }
     }
-    func status(_ s: String, _ c: NSColor) { ui { $0.status = s; $0.statusColor = c; $0.statusChanged() } }
+    func status(_ s: String, _ c: NSColor) { Remote.set("status", s); ui { $0.status = s; $0.statusColor = c; $0.statusChanged() } }
     func typing(_ on: Bool) { ui { $0.typing = on } }
-    func heard(_ s: String) { ui { $0.heard = s } }
+    func heard(_ s: String) { Remote.set("heard", s); ui { $0.heard = s } }
     var onSay: ((String) -> Void)?
     private let slock = NSLock()
     private var saidNow = "", labelsNow = 0, todoNow = 0
@@ -541,7 +542,7 @@ final class Overlay {
     var hasBubble: Bool { slock.lock(); defer { slock.unlock() }; return !saidNow.isEmpty || labelsNow > 0 }
     var hasAnything: Bool { slock.lock(); defer { slock.unlock() }; return !saidNow.isEmpty || labelsNow > 0 || todoNow > 0 }
     private func put(_ raw: String) { let s = raw.replacingOccurrences(of: NSHomeDirectory(), with: "~")      // a shared screen should not reveal the account name
-        slock.lock(); saidNow = s; slock.unlock(); ui { $0.said = s }; if let f = onSay { DispatchQueue.main.async { f(s) } } }
+        slock.lock(); saidNow = s; slock.unlock(); Remote.set("said", s); ui { $0.said = s }; if let f = onSay { DispatchQueue.main.async { f(s) } } }
     /// How long a bubble stays up: just long enough to read (2.5 s for short text, growing with length up to 9 s).
     /// 0.02 s per character for mostly-ASCII text, 0.045 s for dense scripts.
     static func readTime(_ s: String) -> Double { min(9, max(2.5, 1.2 + Double(s.count) * (OverlayView.mostlyASCII(s) ? 0.02 : 0.045))) }
@@ -565,7 +566,7 @@ final class Overlay {
     func check(_ ns: [Int]) { ui { v in for n in ns where n >= 1 && n <= v.todo.count { v.todo[n - 1].done = true } } }
     /// Clears everything on screen (text, marks, task list)
     func clearAll() { say(""); clearMarks(); todo([]) }
-    func ask(_ s: String) { ui { $0.question = s } }
+    func ask(_ s: String) { Remote.set("question", s); ui { $0.question = s } }
     func point(_ p: CGPoint?, _ label: String = "") { ui { $0.ring = p; $0.ringLabel = label } }
     func note(_ s: String) { ui { $0.notes.append(s) } }
     func arrow(_ a: CGPoint, _ b: CGPoint) { ui { $0.arrows.append((a, b)) } }
@@ -575,7 +576,7 @@ final class Overlay {
     func warn(_ r: CGRect, _ t: String) { ui { $0.warns.append((r, t)) } }
     func plan(_ marks: [(CGPoint, Int)], _ text: String) { ui { $0.planMarks = marks; $0.planText = text } }
     func waiting(_ s: String) { ui { $0.waiting = s } }
-    func doing(_ s: String) { ui { $0.doing = s } }
+    func doing(_ s: String) { Remote.set("doing", s); ui { $0.doing = s } }
     func moveBar(_ p: CGPoint) { OverlayView.barOrigin = p; ui { $0.needsDisplay = true } }
     func clearMarks() { slock.lock(); labelsNow = 0; slock.unlock(); ui { $0.warns = []; $0.planMarks = []; $0.planText = ""; $0.ring = nil; $0.ringLabel = ""; $0.notes = []; $0.waiting = ""; $0.unders = []; $0.arrows = []; $0.boxes = []; $0.labels = [] } }
 }

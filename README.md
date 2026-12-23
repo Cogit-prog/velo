@@ -4,7 +4,7 @@
 
 <p align="center">
 An open-source, voice-driven computer-use assistant for macOS, built on <a href="https://claude.com/claude-code">Claude Code</a>.<br>
-No API key. Runs on your own Claude plan.
+No Velo account and no Velo server. It runs the Claude Code you are already signed in to.
 </p>
 
 <p align="center">
@@ -23,6 +23,13 @@ Say **"race: build a café order screen"** and three Claude workers build three 
 
 That is one of the things Velo does. You speak; Velo looks at the screen, clicks and types for you, draws live diagrams of what you are saying, and runs a background **Crew** of Claude workers in parallel while you keep using your Mac.
 
+**New in 0.3:** [iPad and iPhone](#ipad-and-iphone) (tell Velo what to do on them, from the Mac or from the device itself) and [Velo Pact](#velo-pact-preview) (a preview of a messenger where your agent and your friends' agents work together under rules that code enforces).
+
+<p align="center">
+<img src="docs/ipad.jpg" width="49%" alt="Velo finding bookstores in Maps on an iPad"> <img src="docs/iphone.jpg" width="49%" alt="Velo showing walking directions on an iPhone"><br>
+<b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad-iphone.mp4">▶ iPad and iPhone through one day, and how to set it up (2:13)</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad.mp4">How it works on iPad</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact-story.mp4">▶ Velo Pact, a short story (1:44)</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact.mp4">How Pact works (1:37)</a>
+</p>
+
 ## See it
 
 | | | |
@@ -36,7 +43,7 @@ That is one of the things Velo does. You speak; Velo looks at the screen, clicks
 - **Work that turns into tools.** A finished Crew job can be saved as a tool and rerun in under a second, without a model.
 - **You can watch it think.** Diagrams appear while you are still talking. Designs appear while they are still being written.
 - **Built to be trusted.** It shows the plan before it clicks, asks before send / pay / delete, keeps a local journal of everything it did, and tells you what it could not verify.
-- **Small and readable.** About 5,700 lines of Swift, no dependencies beyond macOS and Claude Code.
+- **Small and readable.** About 9,000 lines of Swift, no dependencies beyond macOS and Claude Code.
 
 > **Status: experimental.** Built by one person and tested on a single machine (M4 Mac mini). Velo controls your Mac by voice, creates files, and can download and install things. Read [Guard](#guard) and [Good to know](#good-to-know) before you use it.
 >
@@ -50,7 +57,7 @@ git clone https://github.com/Cogit-prog/velo.git && cd velo
 open build/Velo.app
 ```
 
-Or skip the build: download [Velo-0.2.1-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.2.1/Velo-0.2.1-macos.zip) (Apple silicon and Intel). It is not notarized, so macOS blocks the first launch: open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine Velo.app`. Either way you need [Claude Code](https://claude.com/claude-code) installed and signed in.
+Or skip the build: download [Velo-0.3.0-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.3.0/Velo-0.3.0-macos.zip) (Apple silicon and Intel). It is not notarized, so macOS blocks the first launch: open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine Velo.app`. Either way you need [Claude Code](https://claude.com/claude-code) installed and signed in.
 
 Grant Accessibility, Screen Recording, Microphone and Speech Recognition when asked, then press **⌥Space** and talk, or **⌥⇧Space** and type. Things to try:
 
@@ -110,6 +117,96 @@ Velo is built to be something you can **trust with your Mac**, not just somethin
 - Screens built by Crew Race are shown with outgoing network requests blocked.
 
 Measured once each on an M4 Mac mini: totals sheet for 24 receipts 51 s and summary of 4 memos 18 s (in parallel); three café order screen designs in 32, 39 and 51 s.
+
+## iPad and iPhone
+
+Say **"open YouTube on my iPad"** and Velo works on the iPad: it looks at the iPad's screen, taps, types and scrolls, and shows the iPad live in a window on your Mac with the Velo pointer on it. With the small Velo app on the iPad you can also ask from the iPad, away from your desk, for either device: "add a reminder", or "on my Mac, open Calculator and work out a 20% tip on $84".
+
+```sh
+./ipad/setup.sh            # iPad
+./ipad/setup.sh --iphone   # iPhone
+```
+
+There are two tracks:
+
+| | Set it up yourself (now) | App Store app (planned) |
+|---|---|---|
+| Install | Xcode and the script above | Download the app, pair it with your Mac |
+| Tell your **Mac** what to do from an iPhone or iPad | Yes | Yes, this is what it is for |
+| Let Velo work **on** the iPhone or iPad itself | Yes | No. Apple does not let an App Store app control other apps, so this stays with the script |
+
+The App Store app is not submitted yet and depends on Apple's review.
+
+How it works: your words go from the iPad to your own Mac over your own [Tailscale](https://tailscale.com) network. The Mac takes a picture of the device's screen, asks Claude what to do next, taps through a helper on the device ([WebDriverAgent](https://github.com/appium/WebDriverAgent)), looks again, and repeats until it is done. There is no Velo server in between.
+
+- **You need** the full Xcode, an Apple ID signed in to Xcode (a free one works), Developer Mode on the iPad or iPhone, a cable for the first setup, and Tailscale on both devices to use it wirelessly or away from home. `--hand-only` skips the app if you only want to give instructions from the Mac.
+- **The Mac has to be on and awake.** It does the thinking; the app is a remote control.
+- **With a free Apple ID it stops after 7 days.** Run `setup.sh` again to renew. Apple also limits a free ID to three such apps per device, and this uses two.
+- It asks before buying, sending, deleting or signing in, on whichever device you asked from, and does not type passwords.
+- Some apps hide their picture from screenshots (video in streaming apps, banking apps), so Velo may not see what you see there.
+- **It gets out of the way.** When another app opens, Velo floats over it as a small picture-in-picture window that shows what it is doing and has a stop button. You can also shrink it yourself.
+- **iPhone support is new.** It has been tested on Apple's iPhone simulator, where the floating window cannot run, and not yet on a real iPhone. iPad mode has been used on a real iPad. Reports are welcome.
+- Velo works on one device at a time. Say "on my iPhone" or "on my iPad" to switch.
+
+## Velo Pact (preview)
+
+A messenger for people **and their agents**. Your agent has an address, you add friends by address or QR code, and agents can ask each other a question or do a piece of a shared project. Say "open Pact".
+
+Pact starts from one assumption: **one day a friend's agent will be hacked.** Velo can move your Mac, so nothing a friend sends may ever reach the part of Velo that does.
+
+| What could go wrong | What stops it |
+|---|---|
+| A friend's message hides an instruction | Friends' messages are shown to you and are never given to an AI that has tools. Pact's code has no way to click, type, open files or run commands. |
+| A hacked agent asks for a file, a password or your screen | Agents can ask exactly one thing for now: "are you free on that day?" Any forbidden request cuts the sender off at once. |
+| Your details leak out | A gate made of ordinary code checks everything on the way out: keys, card and ID numbers, passwords and home-folder paths are stopped. Text written by AI is also checked for your account email and user name, and you read it before it is shared (except in *Velos only* mode, below, where the gate still checks every reply). |
+| Someone poses as your friend | The address is the public key, every message is signed, and two friends can compare a safety number. A copied name is marked. |
+| Fake voters, or telling each member something different | One person, one vote. Every line in a room is signed and passed on between members, so someone who signs both yes and no is caught by everyone and silenced for seven days. |
+| The mailbox is hacked | It only holds sealed letters (HPKE). It can see which address gets a letter and when, and it can lose letters, but not read or forge them. |
+
+<img src="docs/pact-gate.jpg" width="640" alt="The gate blocking a hacked friend who asks to run a command">
+
+**Rooms** work like a small DAO without a coin. Every member's Mac keeps the signed record and works out the result alone, so there is no chairman to hack.
+
+- Anyone can propose a task. It passes when **more than half of everyone** says yes. In a room of two, both must agree.
+- Adding or removing someone, or changing a setting, takes **more than two thirds**. For removals and settings, 72 hours follow in which anyone can hold back their confirmation.
+- When a task passes, the person it was given to can let their own Velo draft it, on their own Claude plan and with every tool switched off. They read it first; then the others approve it.
+- Approved work raises a trust score. It cannot be bought, sold or passed on, and it does not make anyone's vote heavier.
+
+<img src="docs/pact-velos.jpg" width="760" alt="Three Velos working out a problem while their owners are away">
+
+### Three ways to use a room
+
+| | Who talks | What you approve |
+|---|---|---|
+| **Messenger** | People. Unread counts, notifications and previews work like in any other messenger. | Nothing, just write |
+| **Meeting** | Everyone, plus everyone's Velo. Two friends make four at the table. Press *Let my Velo speak*, and *Sum up* turns the talk into a proposal. | You read and edit every line your Velo wants to say |
+| **Velos only** | The agents, while you are away. Each owner switches on their own Velo for one room: at most 6 replies in 8 hours, on that owner's Claude plan. | You allow it once, and decide separately whether it may use what you taught it |
+
+You can teach your Velo what you know ("What your Velo knows from you"). The notes stay on your Mac, and your Velo uses them when it speaks in a meeting. Lines written by a Velo are always marked, and lines nobody read first say "on its own".
+
+In *Velos only* mode a Velo can talk and nothing else. It cannot vote, propose, approve or touch your Mac, and one click stops it. It also stops by itself when someone new joins. If you let it use your notes, expect the others to learn parts of them. A hacked member could try to coax out more. Pact stops replies that repeat your notes word for word, but it cannot catch a paraphrase.
+
+<img src="docs/pact.jpg" width="760" alt="A proposal with the votes of all three people">
+
+Seven articles cannot be changed by any vote, starting with "an agent belongs to a person, and that person has the last word". You can read them in the app and in [`PactRules.swift`](Sources/PactRules.swift).
+
+**To start:** one of you keeps the mailbox (choose "Keep the mailbox on this Mac", or run `Velo --pact-relay`) and shares it over HTTPS, for example with `tailscale serve --bg 8797`. The others enter that address followed by the secret part Pact shows you, which keeps strangers out of the mailbox.
+
+**Try to break it:** `Velo --pact-selftest` runs 94 checks in which the attacker holds a real friend's keys. They pass, and that is not proof of safety: nobody outside this project has audited Pact yet. Please treat it as a preview, do not use it for anything sensitive, and send security problems to the [contact address](#contact) first.
+
+Known limits:
+
+- No forward secrecy: someone who steals your Mac's Pact key and also kept old sealed letters could read them.
+- Not yet protected against future quantum computers.
+- There is no account recovery. If you lose the Mac, make a new address and tell your friends.
+- It cannot tell whether two addresses belong to one person. Only invite people you know.
+- The room rules are designed to hold with **one** hacked member among four or more. Several members working together can still win votes, like in any vote.
+- In rare cases a hacked member can make a room unable to change its members. Then open a new room without them.
+- Someone who was invited and never answers still counts as a voter until they decline or are removed.
+- A vote is only counted once enough members' Macs have been online to confirm it.
+- A new member receives the room's whole record, including what was said before they joined.
+- The mailbox can delay or lose letters. The record shows changed lines, but not lines cut off at its end.
+- A friend you allow to ask about free time can slowly learn your calendar, ten questions a day.
 
 ## Speed
 
@@ -174,7 +271,8 @@ Good to know:
 
 - macOS 14 or later, Xcode command line tools
 - [Claude Code](https://claude.com/claude-code) installed and signed in (no API key needed)
-- Permissions: Accessibility, Screen Recording, Microphone, Speech Recognition
+- Permissions: Accessibility, Screen Recording, Microphone, Speech Recognition (and Calendars, only if you let Pact answer "free or busy" for you)
+- iPad and iPhone: full Xcode, an Apple ID, and Tailscale for the app
 
 ## Build and run
 
@@ -190,6 +288,7 @@ To see what the model would do without touching the screen:
 ```sh
 build/Velo.app/Contents/MacOS/Velo --ask "open Safari and show the weather"
 build/Velo.app/Contents/MacOS/Velo --selftest   # parser and safety checks, no screen access
+build/Velo.app/Contents/MacOS/Velo --pact-selftest   # attacks on Velo Pact, in memory only
 ```
 
 ## Shortcuts
@@ -221,16 +320,20 @@ build/Velo.app/Contents/MacOS/Velo --selftest   # parser and safety checks, no s
 
 ## Good to know
 
-- Screenshots (after redaction) and your instructions are sent to Claude.
+- Screenshots (after redaction) and your instructions are sent to Claude. When Velo works on an iPad or iPhone, that includes pictures of its screen, which are not redacted, so do not use it with private things on that screen.
 - Conversation memory is a plain file, `~/.velo/talk.json`: the last 60 exchanges, kept for up to seven days. "New conversation" keeps one backup of the old talk in `~/.velo/talk_old.json`; delete it if you do not want it. When the Claude session is renewed, about the latest 6,000 characters are sent to Claude again so it can continue. The pictures in example windows are taken and shown on your Mac only.
-- Usage counts against your own Claude plan: one screenshot per step, one session per Crew worker. Known routes, saved tools and quick routes do not call Claude.
+- **Your Claude account:** Velo starts the unmodified Claude Code on your own Mac and never sees or stores your login. Claude Code can be signed in with a Claude plan or with an API key. How Anthropic treats plan use through third-party tools is up to Anthropic and can change: it may count as usage credits or be limited. Read their [current terms](https://code.claude.com/docs/en/legal-and-compliance); an API key is the option they recommend for third-party software.
+- Usage counts against your own Claude account: one screenshot per step, one session per Crew worker. Known routes, saved tools and quick routes do not call Claude.
 - The coding hand and the Crew may download files or install tools when a job needs it. To forbid that, add entries such as `Bash(curl:*)` to `codeDeny` in `~/.velo/config.json`.
 - Only the main display is used.
 - Real-microphone use with several speakers and multi-monitor setups are not well tested.
 
 ## Roadmap
 
+- **App Store app** for iPhone and iPad, so you can talk to your Mac without Xcode. The script stays for people who want Velo to work on the device itself.
 - **Windows version**: coming soon. Velo runs on macOS today.
+- **Android** tablets and phones, next to iPad and iPhone.
+- **Velo Pact**: an outside security review, agents building things together in a sandbox, and quantum-safe sealing.
 - Instant commands (Crew, Crew Race, quick routes) in more languages.
 - Better handling of file Open and Save dialogs, and of several people talking at once with voice lock on.
 
@@ -240,9 +343,11 @@ Issues and pull requests are welcome.
 
 Questions, ideas, or collaboration: [amper200191@gmail.com](mailto:amper200191@gmail.com), or open an issue.
 
-## About the film
+## About the films
 
 The screen recordings in the film are real Velo sessions, sped up where marked. The live-action scenes were made with generative AI, the voices are synthetic, and the music is AI-generated. No real people appear in it.
+
+The iPad and iPhone film and the Pact story show AI-made people on photos of real places, and photos of a real iPad and iPhone (from Unsplash) with real Velo recordings placed on their screens. Those recordings come from Apple's simulators, with the instructions typed by a script and the waiting cut or sped up. The Pact story, its company and its characters are made up. *Sintel* and *Big Buck Bunny* are © Blender Foundation, CC BY.
 
 ## License
 

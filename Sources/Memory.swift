@@ -11,7 +11,7 @@ enum Journal {
 
     static func action(_ a: [String: Any], app: String, target: String, result: String) {
         let line = describe(a, target: target) + (result.isEmpty ? "" : "  → \(result)")
-        last.append(line); Resume.step(line)
+        last.append(line); if !mute { Resume.step(line) }
         write(["event": "action", "app": app, "action": a, "target": target, "result": result])
     }
 
@@ -21,7 +21,9 @@ enum Journal {
         try? jpeg.write(to: d.appendingPathComponent("\(clock.replacingOccurrences(of: ":", with: ""))_\(step).jpg"))
     }
 
+    static var mute = false                 // development runs (--pad) leave no trace in the journal
     static func write(_ obj: [String: Any]) {
+        if mute { return }
         var o = obj; o["time"] = clock
         let d = dir.appendingPathComponent(day)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
