@@ -50,7 +50,7 @@ git clone https://github.com/Cogit-prog/velo.git && cd velo
 open build/Velo.app
 ```
 
-Or skip the build: download [Velo-0.2.0-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.2.0/Velo-0.2.0-macos.zip) (Apple silicon and Intel). It is not notarized, so macOS blocks the first launch: open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine Velo.app`. Either way you need [Claude Code](https://claude.com/claude-code) installed and signed in.
+Or skip the build: download [Velo-0.2.1-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.2.1/Velo-0.2.1-macos.zip) (Apple silicon and Intel). It is not notarized, so macOS blocks the first launch: open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine Velo.app`. Either way you need [Claude Code](https://claude.com/claude-code) installed and signed in.
 
 Grant Accessibility, Screen Recording, Microphone and Speech Recognition when asked, then press **⌥Space** and talk, or **⌥⇧Space** and type. Things to try:
 
@@ -77,7 +77,7 @@ race: build a tip calculator
 - **Save as a tool**: if a Crew job is repeatable, say "save it as the … tool" and later "run …" to rerun it instantly without a model.
 - **Crew Race**: say "race: build me a … screen" and three workers build the same screen in three different designs, live, side by side. Pick one by voice ("the second one, make the buttons bigger") and keep refining. It uses about 3× the tokens, so Velo tells you and waits for your consent.
 - **Look it up and learn**: when stuck, Velo searches the web for how to do it, and remembers what it found so it does not search twice.
-- **Remembers the conversation**: what you said, what Velo did and what the coding hand answered stay on your Mac, so "look it up" or "what were we doing?" still makes sense after a long talk, a break or a restart. Say "forget this conversation" to clear it.
+- **Remembers the conversation**: what you said, what Velo did and what the coding hand answered stay on your Mac, so "look it up" or "what were we doing?" still makes sense after a long talk, a break or a restart. Say "new conversation" to set it aside and start fresh (tools you made are still known), or "forget this conversation" to clear it.
 - **Examples on your real screen**: when something is unclear, Velo explains it on a picture of your actual browser window, app or desktop, not on a made-up drawing.
 - **Remembers interrupted work**: if a job was stopped or the app quit, Velo tells you at next launch; say "continue" and it does only what is left.
 - **Teach by showing**: say "let me show you how to …", do it once yourself, say "I'm done", and Velo can repeat it.
@@ -222,7 +222,7 @@ build/Velo.app/Contents/MacOS/Velo --selftest   # parser and safety checks, no s
 ## Good to know
 
 - Screenshots (after redaction) and your instructions are sent to Claude.
-- Conversation memory is a plain file, `~/.velo/talk.json`: the last 60 exchanges, kept for up to seven days. When the Claude session is renewed, about the latest 6,000 characters are sent to Claude again so it can continue. The pictures in example windows are taken and shown on your Mac only.
+- Conversation memory is a plain file, `~/.velo/talk.json`: the last 60 exchanges, kept for up to seven days. "New conversation" keeps one backup of the old talk in `~/.velo/talk_old.json`; delete it if you do not want it. When the Claude session is renewed, about the latest 6,000 characters are sent to Claude again so it can continue. The pictures in example windows are taken and shown on your Mac only.
 - Usage counts against your own Claude plan: one screenshot per step, one session per Crew worker. Known routes, saved tools and quick routes do not call Claude.
 - The coding hand and the Crew may download files or install tools when a job needs it. To forbid that, add entries such as `Bash(curl:*)` to `codeDeny` in `~/.velo/config.json`.
 - Only the main display is used.

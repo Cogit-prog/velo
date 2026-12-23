@@ -106,6 +106,18 @@ final class Brain {
     }
 
     var isRunning: Bool { proc?.isRunning ?? false }
+    private(set) var lastError = ""      // text of the last error
+    /// Tells the user the actual reason there was no answer
+    var trouble: String { Brain.explain(lastError) }
+    static func explain(_ lastError: String) -> String {
+        let e = lastError.lowercased()
+        if e.contains("safeguards") || e.contains("/legal/aup") || e.contains("usage policy") { return "Claude's safeguards stopped this conversation because it looked security-related. Say \"new conversation\" to set it aside and start fresh." }
+        if e.contains("limit") { return "You have reached your Claude usage limit." + (lastError.range(of: "resets ").map { " Resets: " + lastError[$0.upperBound...].prefix(40) } ?? "") }
+        if e.contains("login") || e.contains("log in") || e.contains("401") || e.contains("authenticat") { return "Claude is signed out. Run claude auth login in Terminal." }
+        if e.contains("overloaded") || e.contains("529") || e.contains("500") { return "Claude is busy right now. Please try again in a moment." }
+        if e.contains("connect") || e.contains("network") { return "Could not reach Claude. Please check your internet connection." }
+        return "Claude did not answer. Please say it once more."
+    }
     private(set) var generation = 0      // +1 each time the brain is restarted (a new brain is given the earlier conversation)
 
     func start() -> Bool {
@@ -154,7 +166,7 @@ final class Brain {
                 continue
             }
             guard (j["type"] as? String) == "result" else { continue }
-            if (j["is_error"] as? Bool) == true { log("brain error: \(j["result"] ?? "")"); finish(nil) }
+            if (j["is_error"] as? Bool) == true { lastError = "\(j["result"] ?? "")"; log("brain error: \(j["result"] ?? "")"); finish(nil) }
             else { finish(j["result"] as? String) }
         }
     }
@@ -184,7 +196,7 @@ final class Brain {
         data.append(0x0A)
         let sem = DispatchSemaphore(value: 0)
         var answer: String?
-        lock.lock(); firstDelta = nil; askedAt = Date(); stream = ActionStream(key: streamKey, strict: strict); self.onAction = onAction; pending = { answer = $0; sem.signal() }; lock.unlock()
+        lock.lock(); firstDelta = nil; askedAt = Date(); stream = ActionStream(key: streamKey, strict: strict); lastError = ""; self.onAction = onAction; pending = { answer = $0; sem.signal() }; lock.unlock()
         do { try stdin?.write(contentsOf: data) } catch { log("failed to write to the brain: \(error)"); finish(nil) }
         if sem.wait(timeout: .now() + timeout) == .timedOut { log("brain response timed out"); lock.lock(); pending = nil; self.onAction = nil; lock.unlock(); return nil }
         lock.lock(); streamed = stream.count; lock.unlock()

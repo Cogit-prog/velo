@@ -243,6 +243,7 @@ final class Agent {
         }
         // Unfinished work: "pick up where you left off" → continue with what remains, "forget the unfinished work" → drop it
         if !isBusy, Resume.asksForget(text) { Resume.clear(); overlay?.say("Forgot the unfinished work.", for: 4); return }
+        if !isBusy, ["newconversation", "startanewconversation", "startnewconversation"].contains(Routes.key(low)) { Recall.fresh(); Resume.clear(); brain.stop(); turns = 0; warmUp(); overlay?.say("Started a new conversation. I still remember the tools I made.", for: 5); return }
         if !isBusy, text.count <= 40, ["forgetthisconversation", "forgetourconversation", "forgettheconversation", "clearconversation", "clearourconversation", "cleartheconversation"].contains(where: { Routes.key(low).contains($0) }) { Recall.clear(); brain.stop(); turns = 0; warmUp(); overlay?.say("Cleared the conversation memory.", for: 4); return }
         if !isBusy, Resume.asksResume(text) {
             let cw = Resume.crew
@@ -464,7 +465,7 @@ final class Agent {
                     case .end(let raw, let streamed):
                         ended = true
                         turns += 1; lastUse = Date()
-                        guard let raw = raw else { overlay?.say("The brain (Claude) didn't answer. Please check that claude is signed in."); overlay?.status("Error", .systemRed); self.brain.stop(); return }
+                        guard let raw = raw else { let why = brain.trouble; finalSay = why; overlay?.say(why); overlay?.status("Error", .systemRed); self.brain.stop(); return }
                         log(String(format: "step %d  ttft %.1fs  first %.1fs  total %.1fs  %@", step, brain.ttft, first ?? -1, Date().timeIntervalSince(t0), raw.replacingOccurrences(of: "\n", with: " ")))
                         if dryRun { print(String(format: "(first token %.1fs, first action %@, full answer %.1fs)", brain.ttft, first.map { String(format: "%.1fs", $0) } ?? "none", Date().timeIntervalSince(t0))) }
                         guard let p = Plan.parse(raw) else { overlay?.say("I couldn't understand the answer."); overlay?.status("Error", .systemRed); return }

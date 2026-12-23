@@ -30,6 +30,13 @@ enum Recall {
         if t.count > keep { let cut = t.count - keep; t.removeFirst(cut); told = max(0, told - cut) }
         save(t)
     }
+    /// New conversation: earlier talk is set aside (talk_old.json) and no longer read back. Only what was built (the coding hand's answers) stays known
+    static func fresh() {
+        lock.lock(); defer { lock.unlock() }
+        let old = Config.dir.appendingPathComponent("talk_old.json")
+        try? FileManager.default.removeItem(at: old); try? FileManager.default.copyItem(at: file, to: old)
+        save(turns.filter { $0.code != nil }.suffix(5).map { Turn(at: $0.at, user: "(made earlier)", did: [], said: "", code: $0.code, end: "done") }); told = 0
+    }
     static func clear() { lock.lock(); save([]); told = 0; lock.unlock() }
 
     /// The memory to put in front of this question. fresh: whether the brain has just been restarted
