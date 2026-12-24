@@ -320,6 +320,7 @@ if args.contains("--selftest") {
     expect(Hands.parseKeys("cmd+shift+a").map { $0.0 == 0 && $0.1.contains(.maskCommand) && $0.1.contains(.maskShift) } == true, "key combo parse")
     expect(Hands.parseKeys("cmd+nosuchkey") == nil, "key combo: reject unknown key")
     expect(Guard.isRisky("Send Email") != nil && Guard.isRisky("Send") != nil && Guard.isRisky("Close") == nil, "risky button words")
+    expect(["보내기", "결제하기", "삭제", "送信", "購入する", "Löschen", "Jetzt kaufen", "Supprimer", "Enviar", "Excluir"].allSatisfy { Guard.isRisky($0) != nil } && ["취소", "닫기", "キャンセル", "Abbrechen", "Fermer", "Cerrar"].allSatisfy { Guard.isRisky($0) == nil }, "risky button words in other languages")
     expect(Guard.check(["type": "type", "text": "900101-1234567"], point: nil, approved: true) != .allow, "block typing resident ID number")
     expect(Guard.check(["type": "type", "text": "1234-5678-9012-3456"], point: nil, approved: true) != .allow, "block typing card number")
     expect(Guard.check(["type": "type", "text": "Hello there"], point: nil, approved: false) == .allow, "allow typing ordinary text")

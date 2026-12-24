@@ -15,24 +15,34 @@ No Velo account and no Velo server. It runs the Claude Code you are already sign
 </p>
 
 <p align="center">
+<b><a href="#install">Install</a></b> · <b><a href="#answers-only-to-your-voice">Voice lock</a></b> · <a href="#crew-and-crew-race">Crew Race</a> · <a href="#ipad-and-iphone">iPad and iPhone</a> · <a href="#good-to-know">What is sent to Claude</a>
+</p>
+
+<p align="center">
 <img src="docs/demo.gif" width="760" alt="Velo opens Calculator and works out 12 times 34 by voice, builds three designs side by side, and draws a diagram while someone talks"><br>
 <sub>Films (they download): <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-highlight-720p.mp4">40 seconds, 5 MB</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">the full film, 7:31, 38 MB</a></sub>
 </p>
 
-Say **"race: build a café order screen"** and three Claude workers build three different designs in front of you, in about 30 to 50 seconds. Say **"the second one, bigger buttons"** and it is yours.
+Press **⌥Space** and say what you want. Velo looks at the screen, shows what it is about to click, and does it. Press **Esc twice** to stop.
 
-That is one of the things Velo does. You speak; Velo looks at the screen, clicks and types for you, draws live diagrams of what you are saying, and runs a background **Crew** of Claude workers in parallel while you keep using your Mac.
-
-**New in 0.3:** [iPad and iPhone](#ipad-and-iphone) (tell Velo what to do on them, from the Mac or from the device itself) and [Velo Pact](#velo-pact-preview) (a preview of a messenger where your agent and your friends' agents work together under rules that code enforces).
+## Answers only to your voice
 
 <p align="center">
-<img src="docs/ipad.jpg" width="49%" alt="Velo finding bookstores in Maps on an iPad"> <img src="docs/iphone.jpg" width="49%" alt="Velo showing walking directions on an iPhone"><br>
-<b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad-iphone.mp4">▶ iPad and iPhone through one day, and how to set it up (2:13)</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad.mp4">How it works on iPad</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact-story.mp4">▶ Velo Pact, a short story (1:44)</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact.mp4">How Pact works (1:37)</a>
+<img src="docs/voicelock-hook.gif" width="760" alt="Another voice says open the calculator and Velo ignores it. The enrolled voice says the same words and the calculator opens."><br>
+<sub>Same words, two voices. Both voices are AI-made (one is a copy of mine). The screen is a real recording, cut for length.</sub>
 </p>
 
+With voice lock on, someone else says "open the calculator": Velo shows "Not an enrolled voice. Ignored." and does not act on it. You say the same words, and it opens.
+
+1. Install Velo, press **⌥⇧Space** and type **set up voice lock**.
+2. The first time, Velo asks to download an 80 MB voice model. Press **⌥⇧Space** again and type **download it**.
+3. Read three short lines aloud. Voice lock is on.
+
+It is optional and off until you set it up. Voices are compared on your Mac, and only a numeric fingerprint is saved, never a recording. It is a convenience, not a security lock: a recording of your voice can pass. [How it works, and its limits](#voice-lock-optional).
+
 > **Status: experimental.** Built by one person and tested on a single machine (M4 Mac mini). Velo controls your Mac by voice, creates files, and can download and install things. Read [Guard](#guard) and [Good to know](#good-to-know) before you use it.
->
-> **Languages:** Velo answers in the language you speak. Set `"locale"` in `~/.velo/config.json` to any language macOS speech recognition supports (`en-US`, `ja-JP`, `es-ES`, `de-DE`, …) and free-form requests go to Claude in that language. The built-in instant commands (Crew, Crew Race, quick routes, "continue", …) are English for now; other languages are welcome as contributions.
+
+**Also in Velo:** say "race: build a café order screen" and [three Claude workers build three designs](#crew-and-crew-race) side by side; [live diagrams](#see-it) while you talk; [iPad and iPhone](#ipad-and-iphone); and [Velo Pact](#velo-pact-preview), a preview of a messenger for people and their agents.
 
 ## Install
 
@@ -77,6 +87,8 @@ draw a diagram: our launch has three phases ...
 in the background, total the receipts in ~/Desktop/receipts and summarize the memos
 race: build a tip calculator
 ```
+
+**Languages:** Velo answers in the language you speak. Set `"locale"` in `~/.velo/config.json` to any language macOS speech recognition supports (`en-US`, `ja-JP`, `es-ES`, `de-DE`, …) and free-form requests go to Claude in that language. The built-in instant commands (voice lock, Crew, Crew Race, quick routes, "continue", …) are English for now; other languages are welcome as contributions.
 
 **Tried it?** Whatever happened, [tell me in an issue](https://github.com/Cogit-prog/velo/issues/new), above all "it stopped at this step". If it helped you, a star helps the next person find it.
 
@@ -145,6 +157,11 @@ Velo is built to be something you can **trust with your Mac**, not just somethin
 Measured once each on an M4 Mac mini: totals sheet for 24 receipts 51 s and summary of 4 memos 18 s (in parallel); three café order screen designs in 32, 39 and 51 s.
 
 ## iPad and iPhone
+
+<p align="center">
+<img src="docs/ipad.jpg" width="49%" alt="Velo finding bookstores in Maps on an iPad"> <img src="docs/iphone.jpg" width="49%" alt="Velo showing walking directions on an iPhone"><br>
+<b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad-iphone.mp4">▶ iPad and iPhone through one day, and how to set it up (2:13)</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad.mp4">How it works on iPad</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact-story.mp4">▶ Velo Pact, a short story (1:44)</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact.mp4">How Pact works (1:37)</a>
+</p>
 
 Say **"open YouTube on my iPad"** and Velo works on the iPad: it looks at the iPad's screen, taps, types and scrolls, and shows the iPad live in a window on your Mac with the Velo pointer on it. With the small Velo app on the iPad you can also ask from the iPad, away from your desk, for either device: "add a reminder", or "on my Mac, open Calculator and work out a 20% tip on $84".
 
@@ -269,7 +286,7 @@ Whatever the model decides, the app checks once more right before acting.
 | A careless yes | Before these, only a short, clear answer such as "yes, go ahead" counts, not "okay" said to someone in the room. If another window came to the front meanwhile, Velo does nothing |
 | Instructions written on the screen | The model is told to take instructions only from your voice |
 
-The last row is a rule, not a guarantee. The button check needs a name to read: a button that is only an icon with no name, or a chat app Velo does not know, gets past it.
+The last row is a rule, not a guarantee. The button check knows the words in English, Korean, Japanese, German, French, Spanish and Portuguese, and it needs a name to read: a button that is only an icon with no name, or a chat app Velo does not know, gets past it.
 
 ## Voice lock (optional)
 

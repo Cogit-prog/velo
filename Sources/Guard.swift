@@ -6,7 +6,15 @@ enum Guard {
     enum Verdict: Equatable { case allow, confirm(String), block(String) }
 
     static let riskyWords = ["send", "pay", "buy", "purchase", "checkout", "delete", "erase", "empty trash", "publish", "post", "tweet",
-                             "submit", "agree", "accept", "allow", "approve", "install"]
+                             "submit", "agree", "accept", "allow", "approve", "install"] + otherLanguages
+    /// The same words on a Mac or a page in another language. A false match only costs one question. Languages that are not here are not recognized.
+    private static let otherLanguages = [
+        "보내기", "전송", "송금", "이체", "결제", "구매", "주문", "삭제", "지우기", "비우기", "게시", "제출", "동의", "허용", "승인", "설치",          // Korean
+        "送信", "送る", "支払", "決済", "購入", "注文", "削除", "消去", "ゴミ箱を空", "投稿", "公開", "提出", "同意", "許可", "承認", "インストール",      // Japanese
+        "senden", "bezahlen", "zahlen", "kaufen", "bestellen", "löschen", "papierkorb entleeren", "veröffentlichen", "absenden", "zustimmen", "akzeptieren", "erlauben", "genehmigen", "installieren",       // German
+        "envoyer", "payer", "acheter", "commander", "supprimer", "effacer", "vider la corbeille", "publier", "soumettre", "accepter", "autoriser", "approuver", "installer",                                  // French
+        "enviar", "pagar", "comprar", "eliminar", "borrar", "vaciar", "publicar", "aceptar", "permitir", "aprobar", "instalar",                                                                             // Spanish
+        "excluir", "apagar", "esvaziar", "postar", "aceitar", "aprovar"]                                                                                                                                   // Portuguese (with the Spanish ones)
     static let harmlessApps: Set<String> = ["Calculator"]
     /// US Social Security number (123-45-6789), 13-digit national ID number, 16-digit card number
     static let secretPattern = try! NSRegularExpression(pattern: #"(\b\d{3}-\d{2}-\d{4}\b)|(\d{6}-?[1-4]\d{6})|(\b\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}\b)"#)

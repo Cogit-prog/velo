@@ -67,6 +67,7 @@ Ask the user to press **⌥Space** and say "open Safari", or press **⌥⇧Space
 - **Esc twice** stops Velo at any time.
 - Velo asks before it sends, pays or deletes when it can recognize the button or the app. It is experimental, so stay near the Mac.
 - It uses their own Claude account, about one screenshot per step, plus some while it hears speech, to answer faster.
+- With listening on, Velo takes orders from any voice it hears. If they want it to answer only to theirs, they can press **⌥⇧Space** and type "set up voice lock", type "download it" when Velo asks (80 MB, the first time only), and read three short lines aloud. It is optional, needs a microphone, and is a convenience, not a security lock.
 
 ## 5. iPad or iPhone (optional, only if the user asks)
 

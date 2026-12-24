@@ -16,7 +16,7 @@ final class VoiceLock {
                             "Open my notes, check my calendar, and help me get things done.",
                             "From now on, listen only to me, and ignore everyone else."]
         static let kicker = "VOICE LOCK", step = "STEP %d OF %d", read = "Read this aloud", hearing = "Listening…", keep = "Keep going…", gotIt = "Got it"
-        static let privacy = "Your voice never leaves this Mac. Only a numeric fingerprint is saved, never a recording."
+        static let privacy = "Voices are compared on this Mac. Only a numeric fingerprint is saved, never a recording."
         static let cancelHint = "Say “cancel” to stop"
         static let doneTitle = "Velo knows your voice", doneSub = "Voice lock is on. Say “voice lock off” to turn it off."
         static let retryTitle = "Let’s try that again", retrySub = "Those takes sounded too different. Read each line in your normal voice."
