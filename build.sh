@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")"
 APP=build/Velo.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS"
-swiftc -O -swift-version 5 -o "$APP/Contents/MacOS/Velo" Sources/*.swift \
+echo "Building Velo (about a minute) ..."
+swiftc -O -suppress-warnings -swift-version 5 -o "$APP/Contents/MacOS/Velo" Sources/*.swift \
   -framework AppKit -framework Speech -framework AVFoundation -framework Carbon -framework ApplicationServices -framework WebKit -framework CoreML
 cp Info.plist "$APP/Contents/Info.plist"
 # Sign with a stable development certificate so macOS keeps the permissions (Screen Recording, Accessibility) across rebuilds.

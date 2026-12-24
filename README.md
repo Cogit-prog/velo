@@ -4,7 +4,7 @@
 
 <p align="center">
 An open-source, voice-driven computer-use assistant for macOS, built on <a href="https://claude.com/claude-code">Claude Code</a>.<br>
-No Velo account and no Velo server. It runs the Claude Code you are already signed in to.
+No Velo account and no Velo server. It runs the Claude Code you are already signed in to, and screenshots go to Claude through it.
 </p>
 
 <p align="center">
@@ -15,8 +15,8 @@ No Velo account and no Velo server. It runs the Claude Code you are already sign
 </p>
 
 <p align="center">
-<img src="docs/demo.gif" width="760" alt="Velo racing three designs, drawing a diagram, editing a vlog and building an app, all by voice"><br>
-<b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-highlight-720p.mp4">▶ 40-second highlight</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">Full film (7:31)</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-1080p.mp4">1080p</a>
+<img src="docs/demo.gif" width="760" alt="Velo opens Calculator and works out 12 times 34 by voice, builds three designs side by side, and draws a diagram while someone talks"><br>
+<sub>Films (they download): <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-highlight-720p.mp4">40 seconds, 5 MB</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">the full film, 7:31, 38 MB</a></sub>
 </p>
 
 Say **"race: build a café order screen"** and three Claude workers build three different designs in front of you, in about 30 to 50 seconds. Say **"the second one, bigger buttons"** and it is yours.
@@ -30,21 +30,6 @@ That is one of the things Velo does. You speak; Velo looks at the screen, clicks
 <b><a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad-iphone.mp4">▶ iPad and iPhone through one day, and how to set it up (2:13)</a></b> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-ipad.mp4">How it works on iPad</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact-story.mp4">▶ Velo Pact, a short story (1:44)</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.3.0/velo-pact.mp4">How Pact works (1:37)</a>
 </p>
 
-## See it
-
-| | | |
-|---|---|---|
-| <img src="docs/race.jpg" alt="Crew Race: three designs side by side"><br>**Crew Race**: three designs at once, pick one by voice | <img src="docs/diagram.jpg" alt="A flow diagram drawn while talking"><br>**Live diagrams** drawn while you talk | <img src="docs/crew.jpg" alt="Two background jobs finishing in parallel"><br>**Crew**: background jobs in parallel |
-| <img src="docs/app.jpg" alt="An expense tracker built by voice"><br>**Build an app**, then say "show it" | <img src="docs/vlog.jpg" alt="Two vlog cuts playing side by side"><br>**Edit a vlog**, then say "play both" | <img src="docs/voicelock.jpg" alt="Voice lock enrollment"><br>**Voice lock**: answers only to you |
-
-## Why Velo
-
-- **Many hands, not one.** A screen has one mouse, so a screen-driving assistant does one thing at a time. Velo's Crew works behind the screen: up to three workers at once, and your mouse stays yours.
-- **Work that turns into tools.** A finished Crew job can be saved as a tool and rerun in under a second, without a model.
-- **You can watch it think.** Diagrams appear while you are still talking. Designs appear while they are still being written.
-- **Built to be trusted.** It shows the plan before it clicks, asks before send / pay / delete, keeps a local journal of everything it did, and tells you what it could not verify.
-- **Small and readable.** About 9,000 lines of Swift, no dependencies beyond macOS and Claude Code.
-
 > **Status: experimental.** Built by one person and tested on a single machine (M4 Mac mini). Velo controls your Mac by voice, creates files, and can download and install things. Read [Guard](#guard) and [Good to know](#good-to-know) before you use it.
 >
 > **Languages:** Velo answers in the language you speak. Set `"locale"` in `~/.velo/config.json` to any language macOS speech recognition supports (`en-US`, `ja-JP`, `es-ES`, `de-DE`, …) and free-form requests go to Claude in that language. The built-in instant commands (Crew, Crew Race, quick routes, "continue", …) are English for now; other languages are welcome as contributions.
@@ -57,7 +42,7 @@ That is one of the things Velo does. You speak; Velo looks at the screen, clicks
 Install Velo on my Mac: github.com/cogit-prog/velo
 ```
 
-It checks your Mac, builds Velo and walks you through the rest. You only switch on four macOS permissions yourself. (AI agents: follow [INSTALL.md](INSTALL.md).)
+It follows [INSTALL.md](INSTALL.md), which you can read first: check the Mac, build from source, copy the app to `~/Applications`, no `sudo`. You only switch on four macOS permissions yourself.
 
 <p align="center"><img src="docs/how.png" width="760" alt="How Velo works, what you need, and how to install it"></p>
 
@@ -79,9 +64,11 @@ git clone https://github.com/Cogit-prog/velo.git && cd velo
 open build/Velo.app
 ```
 
-There is also a prebuilt [Velo-0.3.0-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.3.0/Velo-0.3.0-macos.zip). It is not notarized, so macOS blocks the first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
+There is also a prebuilt [Velo-0.3.1-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.3.1/Velo-0.3.1-macos.zip). It is not notarized, so macOS blocks the first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
 
-Grant Accessibility, Screen Recording, Microphone and Speech Recognition when asked, then press **⌥Space** and talk, or **⌥⇧Space** and type. Things to try:
+Velo shows a small bar near the top of the screen and its name in the menu bar; there is no Dock icon. Allow **Accessibility** and **Screen Recording** when macOS asks, then **quit Velo from its menu and open it again**, because Screen Recording only works after a restart. Microphone and Speech Recognition are asked for the first time you talk.
+
+Press **⌥Space** and talk, or **⌥⇧Space** and type. If ⌥Space opens another app (ChatGPT for Mac uses it by default), change it there or click the microphone on Velo's bar. Things to try:
 
 ```text
 open Safari
@@ -90,6 +77,23 @@ draw a diagram: our launch has three phases ...
 in the background, total the receipts in ~/Desktop/receipts and summarize the memos
 race: build a tip calculator
 ```
+
+**Tried it?** Whatever happened, [tell me in an issue](https://github.com/Cogit-prog/velo/issues/new), above all "it stopped at this step". If it helped you, a star helps the next person find it.
+
+## See it
+
+| | | |
+|---|---|---|
+| <img src="docs/race.jpg" alt="Crew Race: three designs side by side"><br>**Crew Race**: three designs at once, pick one by voice | <img src="docs/diagram.jpg" alt="A flow diagram drawn while talking"><br>**Live diagrams** drawn while you talk | <img src="docs/crew.jpg" alt="Two background jobs finishing in parallel"><br>**Crew**: background jobs in parallel |
+| <img src="docs/app.jpg" alt="An expense tracker built by voice"><br>**Build an app**, then say "show it" | <img src="docs/vlog.jpg" alt="Two vlog cuts playing side by side"><br>**Edit a vlog**, then say "play both" | <img src="docs/voicelock.jpg" alt="Voice lock enrollment"><br>**Voice lock**: answers only to you |
+
+## Why Velo
+
+- **Many hands, not one.** A screen has one mouse, so a screen-driving assistant does one thing at a time. Velo's Crew works behind the screen: up to three workers at once, and your mouse stays yours.
+- **Work that turns into tools.** A finished Crew job can be saved as a tool and rerun in under a second, without a model.
+- **You can watch it think.** Diagrams appear while you are still talking. Designs appear while they are still being written.
+- **Shows its work.** It shows the plan before it clicks, asks before send / pay / delete, keeps a local journal of everything it did, and tells you what it could not verify.
+- **Small and readable.** About 9,000 lines of Swift, no dependencies beyond macOS and Claude Code.
 
 ## What it does
 
@@ -100,7 +104,7 @@ race: build a tip calculator
 - **Point, don't press**: ask "where is it?" and Velo marks the spot with arrows, highlights and text instead of clicking for you.
 - **Starts while you talk**: begins after a short pause and treats what you say next as a follow-up.
 - **Stop**: Esc twice, or say "stop".
-- **Share the Mac**: if you touch the mouse or keyboard while Velo works, it steps aside, then looks at the screen again and carries on.
+- **Share the Mac**: if you move the mouse or type while Velo works, it steps aside, then looks at the screen again and carries on.
 - **Live diagrams**: say "draw a diagram of this" and boxes, arrows and notes appear as you speak. Branches get their own colors; Velo picks a flow or a tree layout.
 - **Crew**: say "in the background, do …" and up to three Claude workers run in parallel. They never touch the screen or mouse, so you keep working. Velo asks for your OK before starting.
 - **Save as a tool**: if a Crew job is repeatable, say "save it as the … tool" and later "run …" to rerun it instantly without a model.
@@ -338,14 +342,16 @@ build/Velo.app/Contents/MacOS/Velo --pact-selftest   # attacks on Velo Pact, in 
 | `previewSec` | 0.5 | How long the plan is shown before clicking or typing (0 = off) |
 | `quick` | true | Run obvious requests without asking Claude |
 | `learnRoutes` | true | Remember the steps of finished jobs |
+| `prewarm` | true | Send the screen ahead while someone is speaking, for a faster answer |
+| `claudePath` | empty | Full path to `claude`, if Velo does not find it |
 | `keepShots` | true | Keep the screenshots of each step in the journal |
 
 ## Good to know
 
-- Screenshots (after redaction) and your instructions are sent to Claude. When Velo works on an iPad or iPhone, that includes pictures of its screen, which are not redacted, so do not use it with private things on that screen.
+- Screenshots (after redaction) and your instructions are sent to Claude. While listening is on, Velo also sends the screen when it hears someone start to speak, before the sentence is finished, so that it can answer faster. That can be a voice in the room, too. Set `"prewarm": false` in `~/.velo/config.json` to send it only with a finished instruction. Nothing is captured when Velo starts or sits idle. When Velo works on an iPad or iPhone, that includes pictures of its screen, which are not redacted, so do not use it with private things on that screen.
 - Conversation memory is a plain file, `~/.velo/talk.json`: the last 60 exchanges, kept for up to seven days. "New conversation" keeps one backup of the old talk in `~/.velo/talk_old.json`; delete it if you do not want it. When the Claude session is renewed, about the latest 6,000 characters are sent to Claude again so it can continue. The pictures in example windows are taken and shown on your Mac only.
 - **Your Claude account:** Velo starts the unmodified Claude Code on your own Mac and never sees or stores your login. Claude Code can be signed in with a Claude plan or with an API key. How Anthropic treats plan use through third-party tools is up to Anthropic and can change: it may count as usage credits or be limited. Read their [current terms](https://code.claude.com/docs/en/legal-and-compliance); an API key is the option they recommend for third-party software.
-- Usage counts against your own Claude account: one screenshot per step, one session per Crew worker. Known routes, saved tools and quick routes do not call Claude.
+- Usage counts against your own Claude account: about one screenshot per step, plus the ones sent ahead while you speak, and one session per Crew worker. Known routes, saved tools and quick routes do not call Claude.
 - The coding hand and the Crew may download files or install tools when a job needs it. To forbid that, add entries such as `Bash(curl:*)` to `codeDeny` in `~/.velo/config.json`.
 - Only the main display is used.
 - Real-microphone use with several speakers and multi-monitor setups are not well tested.
@@ -353,7 +359,7 @@ build/Velo.app/Contents/MacOS/Velo --pact-selftest   # attacks on Velo Pact, in 
 ## Roadmap
 
 - **App Store app** for iPhone and iPad, so you can talk to your Mac without Xcode. The script stays for people who want Velo to work on the device itself.
-- **Windows version**: coming soon. Velo runs on macOS today.
+- **Windows version**: planned, no date yet. Velo runs on macOS today.
 - **Android** tablets and phones, next to iPad and iPhone.
 - **Velo Pact**: an outside security review, agents building things together in a sandbox, and quantum-safe sealing.
 - Instant commands (Crew, Crew Race, quick routes) in more languages.

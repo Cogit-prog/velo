@@ -20,7 +20,8 @@ enum HotKeys {
         }
         handlers[id] = f
         var ref: EventHotKeyRef?
-        RegisterEventHotKey(UInt32(key), UInt32(mods), EventHotKeyID(signature: OSType(0x4D414C44), id: id), GetApplicationEventTarget(), 0, &ref)
+        let e = RegisterEventHotKey(UInt32(key), UInt32(mods), EventHotKeyID(signature: OSType(0x4D414C44), id: id), GetApplicationEventTarget(), 0, &ref)
+        if e != noErr { log("shortcut \(id) could not be registered (\(e)): another app may be using it") }
         refs.append(ref)
     }
 }
@@ -368,6 +369,7 @@ if args.contains("--selftest") {
     expect(Pact.parse("Ask Ben's Velo if he's free on Saturday evening.", friends: ["Ann", "Ben"], now: mon) == .ask("Ben", day: sat, part: "evening") && Pact.parse("ask Benjamin if he's free tomorrow", friends: ["Ben"], now: mon) == .none && Pact.parse("open Pact", friends: []) == .show && Pact.parse("disconnect everyone", friends: []) == .cut && Pact.parse("ask Ben if he is free", friends: ["Ben"]) == .badDay("Ben") && Pact.parse("open Safari", friends: ["Ben"]) == .none, "Pact: the owner's words")
     // English commands
     expect(Agent.saysYes("yes") && Agent.saysYes("ok go ahead") && !Agent.saysYes("look at this") && !Agent.saysYes("don't do it") && Agent.saysNo("no") && !Agent.saysNo("i know"), "English: yes / no as whole words")
+    expect((Agent.blankPicture?.count ?? 0) > 500 && NSBitmapImageRep(data: Agent.blankPicture ?? Data())?.pixelsWide == 1280, "the warm-up picture is an empty one, not the screen")
     expect(["yes", "yes, go ahead", "Yes please.", "do it", "yes send it", "go ahead"].allSatisfy(Agent.saysClearYes), "a clear yes approves")
     expect(["okay, I'll call you back", "ok", "sure", "sure, see you at six", "yes I told him that", "is it ok?", "yes?", "did you say yes", "oh yes the blue one", "don't do it", "go ahead of me", "what do you think, should I do it"].allSatisfy { !Agent.saysClearYes($0) }, "talk in the room does not approve a send, payment or deletion")
     expect(Quick.match("open Safari") != nil && Quick.match("open it") == nil && Quick.match("open Safari and go to apple.com") == nil, "English: quick route, open app")

@@ -64,8 +64,18 @@ struct Config: Codable {
     func resolveClaude() -> String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let cands = [claudePath, "\(home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude", "\(home)/.claude/local/claude"]
-        return cands.first { !$0.isEmpty && FileManager.default.isExecutableFile(atPath: $0) }
+        return cands.first { !$0.isEmpty && FileManager.default.isExecutableFile(atPath: $0) } ?? Config.shellClaude
     }
+    /// Installed through npm, nvm, fnm, bun, ...: ask the user's own shell once. The app does not inherit its PATH.
+    private static let shellClaude: String? = {
+        let p = Process(), out = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh"); p.arguments = ["-lic", "whence -p claude"]
+        p.standardInput = FileHandle.nullDevice; p.standardOutput = out; p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if p.isRunning { p.terminate() } }
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        return text.split(separator: "\n").map(String.init).last { $0.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: $0) }
+    }()
 }
 
 func log(_ s: String) {

@@ -131,14 +131,19 @@ final class Agent {
     func warmUp() { queue.async { self.warm() } }
     private func warm() {
         guard brain.isRunning || brain.start() else { return }
-        // Send a screenshot once too (the first turn with an image is unusually slow)
-        _ = brain.ask(text: "[Ready] There is no request yet. Output only {\"ignore\":true}.", jpeg: Screen.capture(cfg: cfg)?.jpeg, timeout: 40)
+        // The first turn with an image is unusually slow, so send one: an empty gray picture, never the user's screen, because nothing was asked yet
+        _ = brain.ask(text: "[Ready] There is no request yet. Output only {\"ignore\":true}.", jpeg: Agent.blankPicture, timeout: 40)
         lastUse = Date()
         // Warm up the coder in the default folder as well
         let d = (cfg.codeDir as NSString).expandingTildeInPath
         try? FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
         if !dryRun, let safe = Coder.safeDir(d) { coder.warm(in: safe) }
     }
+    static let blankPicture: Data? = {
+        let b = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1280, pixelsHigh: 720, bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        if let b = b, let p = b.bitmapData { memset(p, 0x80, b.bytesPerRow * b.pixelsHigh) }
+        return b?.representation(using: .jpeg, properties: [.compressionFactor: 0.5])
+    }()
     /// Send the screen ahead while the user is still speaking. When they finish, only the text needs to go, so the first reaction is faster.
     private var pre: (shot: Shot, outline: String, at: Date)?
     private var preBusy = false
