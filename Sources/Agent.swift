@@ -871,7 +871,7 @@ final class Agent {
         case "type":
             // Line breaks inside the text are pressed as the return key (a trailing line break after an address or search term = enter)
             let parts = (a["text"] as? String ?? "").components(separatedBy: "\n")
-            for (i, part) in parts.enumerated() { if !part.isEmpty { if part.count <= 2 { Hands.type(part) } else { Hands.paste(part) } }; if i < parts.count - 1 { Hands.key("return") } }   // text goes in by paste
+            for (i, part) in parts.enumerated() { if !part.isEmpty { if part.count <= 2, part.unicodeScalars.allSatisfy({ $0.isASCII }) { Hands.type(part) } else { Hands.paste(part) } }; if i < parts.count - 1 { Hands.key("return") } }   // text goes in by paste
         case "key": Hands.key(a["keys"] as? String ?? ""); Thread.sleep(forTimeInterval: 0.08)
         case "open": Hands.open(app: a["app"] as? String ?? "")          // execute checks whether it came to the front
         case "url": Hands.open(url: a["url"] as? String ?? "", app: (a["app"] as? String).flatMap { Quick.resolveApp($0, loose: true) }, newWindow: (a["window"] as? String) == "new")
