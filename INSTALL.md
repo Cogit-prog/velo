@@ -83,6 +83,8 @@ Some steps can only be done by the user, because Apple asks for a person. Go thr
 
 If `xcodebuild` says it needs the full Xcode, the user has to run `sudo xcode-select -s /Applications/Xcode.app` in Terminal, because it asks for their password. Or set `VELO_XCODE=/Applications/Xcode.app` for the next command.
 
+The cable is needed only the first time. After that the device can stay on the same Wi-Fi, unlocked, also for the renewal every 7 days.
+
 Then you run one of these. It downloads one helper (WebDriverAgent, checked against a fixed checksum), builds it, and installs it on the device. It stops with a plain message when something is missing: fix that and run it again.
 
 ```sh
@@ -91,7 +93,9 @@ cd ~/velo && ./ipad/setup.sh --iphone        # iPhone
 cd ~/velo && ./ipad/setup.sh --hand-only     # no Tailscale: give instructions from the Mac only
 ```
 
-Last, on the device: Settings → General → VPN & Device Management → trust the Apple ID. Quit and reopen Velo on the Mac, then ask the user to say "open Safari on my iPad". Only when it worked, say so and tell them the date `setup.sh` printed, when it has to be renewed.
+**No cable at hand, or just curious?** `./ipad/setup.sh --simulator` puts the app on Apple's virtual iPad on the Mac. It needs the full Xcode with an iOS simulator, but no cable, Apple ID, Developer Mode or Tailscale. Tell the user it is a virtual iPad, not their own.
+
+Last, on the user's own device: Settings → General → VPN & Device Management → trust the Apple ID. Quit and reopen Velo on the Mac, then ask the user to say "open Safari on my iPad". Only when it worked, say so and tell them the date `setup.sh` printed, when it has to be renewed.
 
 ## Remove Velo
 

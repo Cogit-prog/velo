@@ -2,18 +2,41 @@
 # Set up iPad mode: ./ipad/setup.sh          (iPhone: ./ipad/setup.sh --iphone)
 #   1. builds and installs the helper that lets this Mac see and tap your iPad (WebDriverAgent, Apache-2.0)
 #   2. builds and installs the Velo iPad app, so you can talk to Velo on the iPad itself (needs Tailscale; skip with --hand-only)
+#   --simulator: only try the app on Apple's virtual iPad on this Mac. No cable, no Apple ID, no Tailscale.
 # With a free Apple ID both stop working after 7 days: run this again. Nothing here leaves your own devices.
 set -e
 set -o pipefail
 cd "$(dirname "$0")"
-KIND=iPad; HAND=; for a in "$@"; do case $a in --iphone) KIND=iPhone;; --hand-only) HAND=1;; *) print -u2 "Unknown option: $a"; exit 1;; esac; done
-V=~/.velo; CACHE=${VELO_CACHE:-~/Library/Caches/velo_ipad}; mkdir -p $V $CACHE; umask 077
+KIND=iPad; HAND=; SIM=; for a in "$@"; do case $a in --iphone) KIND=iPhone;; --hand-only) HAND=1;; --simulator) SIM=1;; *) print -u2 "Unknown option: $a"; exit 1;; esac; done
+V=${VELO_HOME:-~/.velo}; CACHE=${VELO_CACHE:-~/Library/Caches/velo_ipad}; mkdir -p $V $CACHE; umask 077
 WDA_VER=16.17.7; WDA_SHA=2ba01a2f6dc7eb83cd1c865c84702131f0d643905871d65b7f6e3488926fa509
 die() { print -u2 "\n✗ $1"; exit 1 }
 
 # Xcode (the full app, at least as new as the iPad's iPadOS)
 if [[ -n $VELO_XCODE ]]; then export DEVELOPER_DIR=$VELO_XCODE/Contents/Developer; else export DEVELOPER_DIR=$(xcode-select -p 2>/dev/null || true); fi
 [[ $DEVELOPER_DIR == *.app/* ]] || die "Install Xcode from the App Store, open it once, then run: sudo xcode-select -s /Applications/Xcode.app\n  (or set VELO_XCODE=/path/to/Xcode.app)"
+
+if [[ -n $SIM ]]; then   # the app on a virtual device, talking to Velo on this Mac
+  U=${VELO_SIM:-$(KIND=$KIND xcrun simctl list devices available -j | xcrun python3 -I -c '
+import json, os, sys
+d = [x for r, l in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for x in l if x["name"].startswith(os.environ["KIND"])]
+d.sort(key=lambda x: x["state"] == "Booted")
+print(d[-1]["udid"] if d else "")')}
+  [[ -n $U ]] || die "No virtual $KIND found. Open Xcode > Settings > Components and add an iOS simulator."
+  [[ -s $V/remote_token ]] || openssl rand -hex 32 > $V/remote_token
+  chmod 600 $V/remote_token; X=$(mktemp -t velo).xcconfig; trap 'rm -f $X' EXIT
+  printf 'VELO_APP_ID = app.velo.preview\nVELO_HOST = 127.0.0.1:%s\nVELO_KEY = %s\n' ${VELO_PORT:-8799} $(<$V/remote_token) > $X
+  print "Starting the virtual $KIND ..."
+  xcrun simctl boot $U 2>/dev/null || true; xcrun simctl bootstatus $U >/dev/null
+  [[ -n $VELO_SIM ]] || open -a Simulator
+  print "Building the Velo $KIND app ..."
+  xcrun xcodebuild -project Velo.xcodeproj -target Velo -configuration Release -sdk iphonesimulator -xcconfig $X CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) SYMROOT=$CACHE/simapp OBJROOT=$CACHE/simapp/obj build > $CACHE/simapp.log 2>&1 || { grep -E "error:" $CACHE/simapp.log | sort -u | head -6 || true; die "Build failed. Full log: $CACHE/simapp.log" }
+  print "Installing it ..."
+  xcrun simctl install $U $CACHE/simapp/Release-iphonesimulator/Velo.app
+  sleep 2; xcrun simctl launch $U app.velo.preview >/dev/null
+  print "✓ Velo is on the virtual $KIND. Keep Velo open on this Mac: the app is its remote control."
+  exit 0
+fi
 
 TEAM=${VELO_TEAM:-$(defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | grep -oE 'teamID = "?[A-Z0-9]+' | head -1 | grep -oE '[A-Z0-9]+$' || true)}
 [[ -n $TEAM ]] || die "Sign in to Xcode first: Xcode > Settings > Accounts > + > Apple ID (a free one is fine)."
