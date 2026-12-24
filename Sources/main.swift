@@ -152,7 +152,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if e.type == .leftMouseDown, Teach.active { Teach.click(at: e.cgEvent?.location ?? CGEvent(source: nil)?.location ?? .zero); return }
             if e.type == .keyDown, Teach.active { Teach.key(e) }
             if e.type == .keyDown {
-                guard e.keyCode == 53 else { return }
+                // Typing means the user is at work: step aside, so that Velo's keys never land in the middle of theirs
+                guard e.keyCode == 53 else { self.agent.userTookOver(); return }
                 if Date().timeIntervalSince(self.lastEsc) < 1 { self.stopNow() }
                 self.lastEsc = Date()
             } else if e.type == .mouseMoved {
