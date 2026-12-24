@@ -108,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let panel = InputPanel()
     var lastEsc = Date.distantPast
     var confirming = false
+    private var askedAt = Date.distantPast
     var moved: CGFloat = 0
     var movedAt = Date.distantPast
 
@@ -199,11 +200,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.onVisible = { [weak self] on in self?.overlay.typing(on) }
         panel.onSubmit = { [weak self] t in
             guard let self = self else { return }
-            if self.confirming { self.agent.answerConfirm(t.isEmpty || Agent.saysYes(t.lowercased())) }
+            if self.confirming {
+                // The question may appear while the user is typing somewhere else: an Enter in the first second was not meant for it
+                if t.isEmpty, Date().timeIntervalSince(self.askedAt) < 1 { self.panel.show(prompt: "Enter = go ahead, Esc = cancel"); return }
+                self.agent.answerConfirm(t.isEmpty || Agent.saysYes(t.lowercased()))
+            }
             else { self.overlay.heard(t); self.agent.submit(t) }
         }
         panel.onCancel = { [weak self] in if self?.confirming == true { self?.agent.answerConfirm(false) } }
-        agent.onConfirmNeeded = { [weak self] q in self?.confirming = true; self?.panel.show(prompt: "Enter = go ahead, Esc = cancel") }
+        agent.onConfirmNeeded = { [weak self] q in self?.confirming = true; self?.askedAt = Date(); self?.panel.show(prompt: "Enter = go ahead, Esc = cancel") }
         agent.onConfirmDone = { [weak self] in self?.confirming = false; self?.panel.orderOut(nil) }
         // Words from the Velo iPad app (only if ipad/setup.sh has been run)
         Remote.onSay = { [weak self] t in self?.overlay.heard(t); self?.agent.submit(t) }
@@ -363,6 +368,8 @@ if args.contains("--selftest") {
     expect(Pact.parse("Ask Ben's Velo if he's free on Saturday evening.", friends: ["Ann", "Ben"], now: mon) == .ask("Ben", day: sat, part: "evening") && Pact.parse("ask Benjamin if he's free tomorrow", friends: ["Ben"], now: mon) == .none && Pact.parse("open Pact", friends: []) == .show && Pact.parse("disconnect everyone", friends: []) == .cut && Pact.parse("ask Ben if he is free", friends: ["Ben"]) == .badDay("Ben") && Pact.parse("open Safari", friends: ["Ben"]) == .none, "Pact: the owner's words")
     // English commands
     expect(Agent.saysYes("yes") && Agent.saysYes("ok go ahead") && !Agent.saysYes("look at this") && !Agent.saysYes("don't do it") && Agent.saysNo("no") && !Agent.saysNo("i know"), "English: yes / no as whole words")
+    expect(["yes", "yes, go ahead", "Yes please.", "do it", "yes send it", "go ahead"].allSatisfy(Agent.saysClearYes), "a clear yes approves")
+    expect(["okay, I'll call you back", "ok", "sure", "sure, see you at six", "yes I told him that", "is it ok?", "yes?", "did you say yes", "oh yes the blue one", "don't do it", "go ahead of me", "what do you think, should I do it"].allSatisfy { !Agent.saysClearYes($0) }, "talk in the room does not approve a send, payment or deletion")
     expect(Quick.match("open Safari") != nil && Quick.match("open it") == nil && Quick.match("open Safari and go to apple.com") == nil, "English: quick route, open app")
     expect((Quick.match("search cute cats on YouTube")?.actions.first?["url"] as? String) == "https://www.youtube.com/results?search_query=cute%20cats" && Quick.match("google it") == nil, "English: quick route, search")
     expect(Quick.match("volume up") != nil && Quick.match("mute") != nil && Quick.match("turn it up") == nil, "English: quick route, volume")

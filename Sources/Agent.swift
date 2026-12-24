@@ -43,7 +43,14 @@ final class Agent {
         return words(s).first(where: { !skip.contains($0) }).map { verbs.contains($0) } ?? false
     }
     static func saysNo(_ s: String) -> Bool { hears(no, s) }
-    static func saysYes(_ s: String) -> Bool { hears(yes, s) && !hears(no, s) }     // "don't do it" is a no
+    /// A yes is a short answer made of nothing but yes words: "yes, go ahead". "Okay, I'll call you back", said to someone in the room, is not one. "Don't do it" is a no.
+    static func saysYes(_ s: String) -> Bool {
+        let w = words(s), polite: Set<String> = ["please", "velo", "thanks", "thank", "you", "that's", "fine", "it", "that", "send", "now"]
+        let own = Set(yes.flatMap { $0.split(separator: " ").map(String.init) })
+        return w.count <= 6 && !s.contains("?") && hears(yes, s) && !hears(no, s) && w.allSatisfy { own.contains($0) || polite.contains($0) }
+    }
+    /// Before sending, paying or deleting, a bare "ok" or "sure" is not enough: people say those to each other all day
+    static func saysClearYes(_ s: String) -> Bool { saysYes(s) && hears(["yes", "go ahead", "go for it", "do it", "please do", "confirm", "proceed"], s) }
     static func saysStop(_ s: String) -> Bool { hears(stopWords, s) }
 
     // ── Interrupting while working: pace ("faster", "slow down") ──
@@ -168,7 +175,8 @@ final class Agent {
         let low = text.lowercased()
         if awaitingConfirm {
             if Agent.saysNo(low) { answerConfirm(false) }
-            else if Agent.saysYes(low) { answerConfirm(true) }
+            else if Agent.saysClearYes(low) { answerConfirm(true) }
+            else { overlay?.waiting("Say \"yes, go ahead\" or \"no\".") }
             return
         }
         if VoiceLock.shared.handle(text) { return }
