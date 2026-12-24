@@ -157,7 +157,7 @@ final class Race: NSObject, NSWindowDelegate {
     private func launch(_ l: Lane, prompt: String, cfg: Config) {
         guard let path = cfg.resolveClaude() else { l.state = 3; l.status = "Claude Code not found"; return }
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
+        p.executableURL = URL(fileURLWithPath: path); p.environment = Config.env(for: path)
         p.arguments = ["-p", "--strict-mcp-config", "--disable-slash-commands", prompt, "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--model", cfg.codeModel, "--max-turns", "1", "--tools", "", "--system-prompt", "You are a designer and developer who builds single-file web screens. Output only the requested HTML document."]
         p.currentDirectoryURL = Config.dir
         let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice

@@ -124,12 +124,9 @@ final class Brain {
     func start() -> Bool {
         guard let path = cfg.resolveClaude() else { log("claude executable not found"); return false }
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
+        p.executableURL = URL(fileURLWithPath: path); p.environment = Config.env(for: path)
         p.arguments = ["-p", "--strict-mcp-config", "--disable-slash-commands", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
                        "--model", cfg.model, "--effort", cfg.effort, "--tools", "", "--system-prompt", prompt]
-        var env = ProcessInfo.processInfo.environment
-        env["PATH"] = (env["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-        p.environment = env
         p.currentDirectoryURL = Config.dir
         let inP = Pipe(), outP = Pipe()
         p.standardInput = inP; p.standardOutput = outP; p.standardError = FileHandle.nullDevice

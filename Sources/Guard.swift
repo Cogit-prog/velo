@@ -36,25 +36,39 @@ enum Guard {
                                "com.facebook.archon", "org.whispersystems.signal-desktop", "jp.naver.line.mac", "com.kakao.KakaoTalkMac", "com.skype.skype", "us.zoom.xos", "com.tencent.xinWeChat", "com.anthropic.claudefordesktop", "com.openai.chat"]
     static let mailIDs = ["com.apple.mail", "com.microsoft.Outlook", "com.readdle.smartemail-Mac", "com.superhuman.electron"]
     static let messengerPages = ["slack", "discord", "whatsapp", "telegram", "messenger", "microsoft teams", "google chat", "instagram", "messages for web"], mailPages = ["gmail", "outlook", "proton mail", "icloud mail", "fastmail", "yahoo mail"]
-    /// Whether this key press or typed line would send something from this app or web page
+    static let browserIDs = ["com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "company.thebrowser.Browser", "company.thebrowser.dia", "com.microsoft.edgemac", "com.brave.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "com.kagi.kagimacOS", "app.zen-browser.zen"]
+    private static let enterKey: CGKeyCode = 36, spaceKey: CGKeyCode = 49, deleteKey: CGKeyCode = 51, dKey: CGKeyCode = 2
+    /// Whether this key press or typed line would send something from this app or web page (page titles count only in browsers)
     static func sends(_ a: [String: Any], app id: String, title: String) -> Bool {
-        let t = title.lowercased(), chat = messengerIDs.contains(id) || messengerPages.contains { t.contains($0) }, mail = mailIDs.contains(id) || mailPages.contains { t.contains($0) }
+        let t = browserIDs.contains(id) ? title.lowercased() : ""
+        let chat = messengerIDs.contains(id) || messengerPages.contains { t.contains($0) }, mail = mailIDs.contains(id) || mailPages.contains { t.contains($0) }
         if a["type"] as? String == "type" { return chat && (a["text"] as? String ?? "").contains("\n") }
-        guard a["type"] as? String == "key" else { return false }
-        let k = Set((a["keys"] as? String ?? "").lowercased().split(whereSeparator: { "+- ".contains($0) }).map(String.init)), enter = k.contains("return") || k.contains("enter")
-        if enter, k.contains("cmd") || k.contains("command") || k.contains("ctrl") || k.contains("control") { return chat || mail }
-        if enter { return chat && !k.contains("shift") && !k.contains("opt") && !k.contains("option") && !k.contains("alt") }
-        return mail && k.contains("d") && k.contains("shift") && (k.contains("cmd") || k.contains("command"))
+        guard a["type"] as? String == "key", let (key, flags) = Hands.parseKeys(a["keys"] as? String ?? "") else { return false }
+        let cmd = flags.contains(.maskCommand) || flags.contains(.maskControl), line = flags.contains(.maskShift) || flags.contains(.maskAlternate)
+        if key == enterKey { return cmd ? chat || mail : chat && !line }
+        return mail && key == dKey && flags.contains(.maskShift) && flags.contains(.maskCommand)
     }
-    /// Title of the front window, and the name of the button that Return would press in it
-    static func frontWindow() -> (title: String, main: String) {
-        guard let app = NSWorkspace.shared.frontmostApplication else { return ("", "") }
-        let e = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(e, 0.5)
-        func get(_ x: AXUIElement, _ k: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(x, k as CFString, &v) == .success ? v : nil }
-        guard let w = get(e, kAXFocusedWindowAttribute), CFGetTypeID(w) == AXUIElementGetTypeID() else { return ("", "") }
-        let win = w as! AXUIElement; var main = ""
-        if let b = get(win, kAXDefaultButtonAttribute), CFGetTypeID(b) == AXUIElementGetTypeID() { main = get(b as! AXUIElement, kAXTitleAttribute) as? String ?? "" }
-        return (get(win, kAXTitleAttribute) as? String ?? "", main)
+    private static func get(_ x: AXUIElement, _ k: String) -> CFTypeRef? {
+        AXUIElementSetMessagingTimeout(x, 0.5)
+        var v: CFTypeRef?; return AXUIElementCopyAttributeValue(x, k as CFString, &v) == .success ? v : nil
+    }
+    private static func child(_ x: AXUIElement, _ k: String) -> AXUIElement? { get(x, k).flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil } }
+    private static var frontElement: AXUIElement? { NSWorkspace.shared.frontmostApplication.map { AXUIElementCreateApplication($0.processIdentifier) } }
+    static var frontTitle: String { frontElement.flatMap { child($0, kAXFocusedWindowAttribute) }.flatMap { get($0, kAXTitleAttribute) as? String } ?? "" }
+    /// Names of the buttons that Return or Space would press: the one that has the keyboard, and the window's main one (Return only)
+    static func pressed(byReturn: Bool) -> [String] {
+        guard let app = frontElement else { return [] }
+        var names: [String] = []
+        if let f = child(app, kAXFocusedUIElementAttribute), let role = get(f, kAXRoleAttribute) as? String, role == (kAXButtonRole as String) || role == "AXLink" {
+            names.append([kAXTitleAttribute, kAXDescriptionAttribute].compactMap { get(f, $0) as? String }.joined(separator: " "))
+        }
+        if byReturn, let w = child(app, kAXFocusedWindowAttribute), let b = child(w, kAXDefaultButtonAttribute), let t = get(b, kAXTitleAttribute) as? String { names.append(t) }
+        return names
+    }
+    /// The app and window in front, without the numbers that change by themselves ("Inbox (3)")
+    static var place: String {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return "" }
+        return "\(app.processIdentifier) " + frontTitle.filter { !$0.isNumber && $0 != "(" && $0 != ")" }.trimmingCharacters(in: .whitespaces)
     }
 
     static func isRisky(_ label: String) -> String? {
@@ -63,11 +77,12 @@ enum Guard {
     }
 
     private static func pressing(_ a: [String: Any], approved: Bool) -> Verdict {
-        let text = a["text"] as? String ?? "", keys = (a["keys"] as? String ?? "").lowercased()
-        guard !approved, text.contains("\n") || keys.contains("return") || keys.contains("enter") || keys.contains("shift") else { return .allow }
-        let w = frontWindow(), id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
-        if sends(a, app: id, title: w.title) { return .confirm("About to send this in \(Screen.frontApp). Go ahead?") }
-        if keys == "return" || keys == "enter" || text.contains("\n"), !harmlessApps.contains(Screen.frontApp), isRisky(w.main) != nil { return .confirm("About to press '\(w.main)'. Go ahead?") }
+        guard !approved else { return .allow }
+        let line = (a["text"] as? String ?? "").contains("\n"), k = Hands.parseKeys(a["keys"] as? String ?? "")
+        let enter = line || k?.0 == enterKey, space = k?.0 == spaceKey && k?.1.isEmpty == true
+        guard enter || space || k?.0 == dKey else { return .allow }
+        if !space, sends(a, app: NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "", title: frontTitle) { return .confirm("About to send this in \(Screen.frontApp). Go ahead?") }
+        if enter || space, !harmlessApps.contains(Screen.frontApp), let b = pressed(byReturn: enter).first(where: { isRisky($0) != nil }) { return .confirm("About to press '\(b)'. Go ahead?") }
         return .allow
     }
 
@@ -88,7 +103,7 @@ enum Guard {
             return .allow
         case "key":
             let k = (a["keys"] as? String ?? "").lowercased()
-            if !approved, ["cmd+delete", "cmd+shift+delete", "cmd+opt+shift+delete"].contains(k.replacingOccurrences(of: " ", with: "")) {
+            if !approved, let (key, flags) = Hands.parseKeys(k), key == deleteKey, flags.contains(.maskCommand) {
                 return .confirm("About to press the delete shortcut (\(k)). Go ahead?")
             }
             return pressing(a, approved: approved)

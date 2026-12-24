@@ -50,7 +50,7 @@ enum Scout {
         - End with a last line of the form "Sources: url, url". Write nothing else.
         """
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
+        p.executableURL = URL(fileURLWithPath: path); p.environment = Config.env(for: path)
         p.arguments = ["-p", "--strict-mcp-config", "--disable-slash-commands", prompt, "--output-format", "stream-json", "--verbose", "--model", cfg.model, "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"]
         p.currentDirectoryURL = Config.dir
         let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice

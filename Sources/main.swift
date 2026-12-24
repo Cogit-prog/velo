@@ -154,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if e.type == .leftMouseDown, Teach.active { Teach.click(at: e.cgEvent?.location ?? CGEvent(source: nil)?.location ?? .zero); return }
             if e.type == .keyDown, Teach.active { Teach.key(e) }
             if e.type == .keyDown {
-                // Typing means the user is at work: step aside, so that Velo's keys never land in the middle of theirs
+                // Typing means the user is at work: step aside, so that Velo does not start its next action in the middle of it
                 guard e.keyCode == 53 else { self.agent.userTookOver(); return }
                 if Date().timeIntervalSince(self.lastEsc) < 1 { self.stopNow() }
                 self.lastEsc = Date()
@@ -202,9 +202,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.onSubmit = { [weak self] t in
             guard let self = self else { return }
             if self.confirming {
-                // The question may appear while the user is typing somewhere else: an Enter in the first second was not meant for it
-                if t.isEmpty, Date().timeIntervalSince(self.askedAt) < 1 { self.panel.show(prompt: "Enter = go ahead, Esc = cancel"); return }
-                self.agent.answerConfirm(t.isEmpty || Agent.saysYes(t.lowercased()))
+                // The question may appear while the user is typing somewhere else: what arrives in the first second was not meant for it
+                if Date().timeIntervalSince(self.askedAt) < 1 { self.askedAt = Date(); self.panel.show(prompt: "Enter = go ahead, Esc = cancel"); return }
+                self.agent.answerConfirm(t.isEmpty || Agent.saysClearYes(t))
             }
             else { self.overlay.heard(t); self.agent.submit(t) }
         }
@@ -372,11 +372,14 @@ if args.contains("--selftest") {
     let ret: [String: Any] = ["type": "key", "keys": "return"], cmdRet: [String: Any] = ["type": "key", "keys": "cmd+return"]
     expect(Guard.sends(ret, app: "com.apple.MobileSMS", title: "") && Guard.sends(ret, app: "com.google.Chrome", title: "general | Acme | Slack") && Guard.sends(cmdRet, app: "com.google.Chrome", title: "Inbox (3) - Gmail")
            && Guard.sends(["type": "type", "text": "hi\n"], app: "com.hnc.Discord", title: "") && Guard.sends(["type": "key", "keys": "cmd+shift+d"], app: "com.apple.mail", title: ""), "Return that sends a message needs confirmation")
+    expect(Guard.sends(["type": "key", "keys": "⌘+return"], app: "com.google.Chrome", title: "Gmail") && Guard.sends(["type": "key", "keys": "⇧+⌘+d"], app: "com.apple.mail", title: "") && !Guard.sends(["type": "key", "keys": "⇧+return"], app: "com.apple.MobileSMS", title: "")
+           && Guard.check(["type": "key", "keys": "⌘+delete"], point: nil, approved: false) != .allow && !Guard.sends(ret, app: "com.apple.Terminal", title: "slack-bot"), "keys written as symbols are checked too")
+    expect(!Routes.learnable(["type": "key", "keys": "return", "_asked": true]) && Routes.learnable(["type": "key", "keys": "return"]), "an action that was asked about is not learned")
     expect(!Guard.sends(ret, app: "com.apple.Safari", title: "Apple") && !Guard.sends(ret, app: "com.apple.mail", title: "") && !Guard.sends(["type": "key", "keys": "shift+return"], app: "com.apple.MobileSMS", title: "")
            && !Guard.sends(["type": "type", "text": "hi"], app: "com.apple.MobileSMS", title: "") && !Guard.sends(["type": "key", "keys": "cmd+a"], app: "com.apple.MobileSMS", title: ""), "ordinary Return, new lines and other keys do not ask")
     expect((Agent.blankPicture?.count ?? 0) > 500 && NSBitmapImageRep(data: Agent.blankPicture ?? Data())?.pixelsWide == 1280, "the warm-up picture is an empty one, not the screen")
-    expect(["yes", "yes, go ahead", "Yes please.", "do it", "yes send it", "go ahead"].allSatisfy(Agent.saysClearYes), "a clear yes approves")
-    expect(["okay, I'll call you back", "ok", "sure", "sure, see you at six", "yes I told him that", "is it ok?", "yes?", "did you say yes", "oh yes the blue one", "don't do it", "go ahead of me", "what do you think, should I do it"].allSatisfy { !Agent.saysClearYes($0) }, "talk in the room does not approve a send, payment or deletion")
+    expect(["yes", "yes, go ahead", "Yes please.", "do it", "yes send it", "go ahead", "yes, go ahead and send it", "yes, delete it", "yes, thank you"].allSatisfy(Agent.saysClearYes), "a clear yes approves")
+    expect(["okay, I'll call you back", "ok", "sure", "sure, see you at six", "yes I told him that", "is it ok?", "yes?", "did you say yes", "oh yes the blue one", "don't do it", "go ahead of me", "you do it", "do you do it", "you go ahead", "what do you think, should I do it"].allSatisfy { !Agent.saysClearYes($0) }, "talk in the room does not approve a send, payment or deletion")
     expect(Quick.match("open Safari") != nil && Quick.match("open it") == nil && Quick.match("open Safari and go to apple.com") == nil, "English: quick route, open app")
     expect((Quick.match("search cute cats on YouTube")?.actions.first?["url"] as? String) == "https://www.youtube.com/results?search_query=cute%20cats" && Quick.match("google it") == nil, "English: quick route, search")
     expect(Quick.match("volume up") != nil && Quick.match("mute") != nil && Quick.match("turn it up") == nil, "English: quick route, volume")

@@ -45,9 +45,10 @@ final class Agent {
     static func saysNo(_ s: String) -> Bool { hears(no, s) }
     /// A yes is a short answer made of nothing but yes words: "yes, go ahead". "Okay, I'll call you back", said to someone in the room, is not one. "Don't do it" is a no.
     static func saysYes(_ s: String) -> Bool {
-        let w = words(s), polite: Set<String> = ["please", "velo", "thanks", "thank", "you", "that's", "fine", "it", "that", "send", "now"]
+        let w = words(s.lowercased().replacingOccurrences(of: "thank you", with: "thanks"))       // "you do it" is not a yes, so "you" is not in the list
+        let polite: Set<String> = ["please", "velo", "thanks", "that's", "fine", "it", "that", "this", "them", "now", "and", "the", "send", "pay", "buy", "delete", "post", "message", "email", "mail", "file", "files", "order"]
         let own = Set(yes.flatMap { $0.split(separator: " ").map(String.init) })
-        return w.count <= 6 && !s.contains("?") && hears(yes, s) && !hears(no, s) && w.allSatisfy { own.contains($0) || polite.contains($0) }
+        return w.count <= 8 && !s.contains("?") && hears(yes, s) && !hears(no, s) && w.allSatisfy { own.contains($0) || polite.contains($0) }
     }
     /// Before sending, paying or deleting, a bare "ok" or "sure" is not enough: people say those to each other all day
     static func saysClearYes(_ s: String) -> Bool { saysYes(s) && hears(["yes", "go ahead", "go for it", "do it", "please do", "confirm", "proceed"], s) }
@@ -148,8 +149,10 @@ final class Agent {
     private var pre: (shot: Shot, outline: String, at: Date)?
     private var preBusy = false
     func prewarm() {
+        // With voice lock or a wake word, nobody knows yet whether these words are meant for Velo, so the screen stays here
+        guard cfg.prewarm, !VoiceLock.shared.active, cfg.wakeWord.isEmpty else { return }
         lock.lock(); let skip = busy || preBusy || (pre.map { Date().timeIntervalSince($0.at) < 4 } ?? false); if !skip { preBusy = true }; lock.unlock()
-        if skip || !cfg.prewarm { return }
+        if skip { return }
         DispatchQueue.global(qos: .userInitiated).async {
             defer { self.lock.lock(); self.preBusy = false; self.lock.unlock() }
             guard self.brain.isRunning, let shot = Screen.capture(cfg: self.cfg) else { return }
@@ -354,17 +357,27 @@ final class Agent {
         w?.signal()
     }
 
-    private func confirm(_ q: String) -> Bool {
+    /// `here`: the answer is about the window in front now, so it no longer counts if another one is there when the answer comes
+    private var movedAway = false
+    private func confirm(_ q: String, here: Bool = true) -> Bool {
+        movedAway = false
         if dryRun { print("Confirmation request: \(q)"); return false }
-        let sem = DispatchSemaphore(value: 0)
+        let sem = DispatchSemaphore(value: 0), place = here ? Guard.place : ""
         lock.lock(); confirmWait = sem; confirmAnswer = false; lock.unlock()
         overlay?.ask(q); overlay?.status("Confirm", .systemOrange); overlay?.waiting("Sure, I'll wait.")
         DispatchQueue.main.async { self.onConfirmNeeded?(q) }
         let timedOut = sem.wait(timeout: .now() + 60) == .timedOut
         lock.lock(); confirmWait = nil; let ok = confirmAnswer && !timedOut; lock.unlock()
         overlay?.ask("")
-        DispatchQueue.main.async { self.onConfirmDone?() }
-        return ok
+        // Go on only after the question field is closed, or the next key would land in it
+        let closed = DispatchSemaphore(value: 0)
+        DispatchQueue.main.async { self.onConfirmDone?(); closed.signal() }
+        _ = closed.wait(timeout: .now() + 2)
+        guard ok, here else { return ok }
+        for _ in 0..<15 { Thread.sleep(forTimeInterval: 0.1); if Guard.place == place { return true } }
+        movedAway = true; log("confirm: another window is in front, so nothing was done")
+        overlay?.say("Another window came to the front while I waited, so I did nothing.")
+        return false
     }
 
     private var stopped: Bool { lock.lock(); defer { lock.unlock() }; return stopFlag }
@@ -634,8 +647,8 @@ final class Agent {
         case .block(let why):
             overlay?.say(why); Journal.action(a, app: Screen.frontApp, target: target, result: "Blocked: \(why)"); return "Blocked: \(why)"
         case .confirm(let q):
-            if !confirm(q) { overlay?.say("Canceled."); Journal.action(a, app: Screen.frontApp, target: target, result: "canceled by user"); return "Canceled: the user did not approve" }
-            record["_label"] = ""       // an action that needed confirmation is not remembered
+            if !confirm(q) { if !movedAway { overlay?.say("Canceled.") }; Journal.action(a, app: Screen.frontApp, target: target, result: "canceled by user"); return "Canceled: the user did not approve" }
+            record["_label"] = ""; record["_asked"] = true       // an action that needed confirmation is not remembered
         case .allow: break
         }
         var a = a
@@ -784,7 +797,7 @@ final class Agent {
         try? FileManager.default.createDirectory(atPath: fallback, withIntermediateDirectories: true)
         guard let dir = Coder.safeDir((a["dir"] as? String) ?? fallback) ?? Coder.safeDir(fallback) else { return "Blocked: the folder for the code cannot be used" }
         if dir != Coder.safeDir(fallback), !Coder.trusted.contains(dir) {
-            if !confirm("I'm about to edit files in '\(dir)'. Go ahead?") { return "Canceled: the user did not approve" }
+            if !confirm("I'm about to edit files in '\(dir)'. Go ahead?", here: false) { return "Canceled: the user did not approve" }
             Coder.trusted.append(dir)
         }
         let t0 = Date()
@@ -913,10 +926,10 @@ final class Chan {
 extension Agent {
     /// Ask for approval. If the job came from the iPad app, bring that app to the front to answer there, then go back.
     private func padConfirm(_ q: String) -> Bool {
-        guard Remote.asking else { return confirm(q) }
+        guard Remote.asking else { return confirm(q, here: false) }
         let pad = Pad.hand, was = pad.front()
         if !was.isEmpty, was != Remote.app { try? pad.perform(["type": "open", "app": Remote.app]) }
-        let ok = confirm(q)
+        let ok = confirm(q, here: false)
         if !was.isEmpty, was != Remote.app { try? pad.perform(["type": "open", "app": was]); Pad.settle(max: 1.5) }
         return ok
     }

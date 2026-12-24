@@ -64,18 +64,23 @@ struct Config: Codable {
     func resolveClaude() -> String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let cands = [claudePath, "\(home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude", "\(home)/.claude/local/claude"]
-        return cands.first { !$0.isEmpty && FileManager.default.isExecutableFile(atPath: $0) } ?? Config.shellClaude
+        let fm = FileManager.default
+        if let c = cands.first(where: { !$0.isEmpty && fm.isExecutableFile(atPath: $0) }) { return c }
+        // Installed through a version manager: look in its folders (asking the user's shell instead could hang on a slow profile)
+        let plain = [".npm-global/bin", ".volta/bin", ".bun/bin", "Library/pnpm", ".local/share/pnpm", ".asdf/shims", ".local/share/mise/shims", "n/bin", ".npm/bin"].map { "\(home)/\($0)/claude" }
+        if let c = plain.first(where: { fm.isExecutableFile(atPath: $0) }) { return c }
+        for (root, tail) in [(".nvm/versions/node", "bin"), (".local/share/fnm/node-versions", "installation/bin"), ("Library/Application Support/fnm/node-versions", "installation/bin")] {
+            let all = (try? fm.contentsOfDirectory(atPath: "\(home)/\(root)")) ?? []
+            for v in all.sorted(by: { $0.compare($1, options: .numeric) == .orderedDescending }) { let c = "\(home)/\(root)/\(v)/\(tail)/claude"; if fm.isExecutableFile(atPath: c) { return c } }
+        }
+        return nil
     }
-    /// Installed through npm, nvm, fnm, bun, ...: ask the user's own shell once. The app does not inherit its PATH.
-    private static let shellClaude: String? = {
-        let p = Process(), out = Pipe()
-        p.executableURL = URL(fileURLWithPath: "/bin/zsh"); p.arguments = ["-lic", "whence -p claude"]
-        p.standardInput = FileHandle.nullDevice; p.standardOutput = out; p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return nil }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 5) { if p.isRunning { p.terminate() } }
-        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        return text.split(separator: "\n").map(String.init).last { $0.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: $0) }
-    }()
+    /// Environment for the Claude Code processes: its own folder comes first in PATH, because an npm install finds `node` there
+    static func env(for claude: String) -> [String: String] {
+        var e = ProcessInfo.processInfo.environment
+        e["PATH"] = (claude as NSString).deletingLastPathComponent + ":" + (e["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+        return e
+    }
 }
 
 func log(_ s: String) {

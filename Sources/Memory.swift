@@ -143,6 +143,7 @@ enum Routes {
 
     /// Whether an action may be memorized: on-screen drawing, coordinate-free actions, and clicks whose target name was confirmed
     static func learnable(_ a: [String: Any]) -> Bool {
+        if a["_asked"] != nil { return false }
         switch a["type"] as? String ?? "" {
         case "open", "url", "key", "wait", "type", "volume", "tile", "guide", "note", "show", "todo", "check": return true
         case "click": return !((a["_label"] as? String) ?? "").isEmpty

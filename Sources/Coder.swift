@@ -64,13 +64,10 @@ final class Coder {
     private func start(in d: String) -> Bool {
         guard let path = cfg.resolveClaude() else { return false }
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
+        p.executableURL = URL(fileURLWithPath: path); p.environment = Config.env(for: path)
         p.arguments = ["-p", "--strict-mcp-config", "--disable-slash-commands", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--model", cfg.codeModel,
                        "--permission-mode", "acceptEdits", "--allowedTools", cfg.codeTools, "--disallowedTools", cfg.codeDeny.joined(separator: ","),
                        "--append-system-prompt", "You are the coder of the voice assistant Velo. Do not ask back; make the change right away. Do not touch files outside this folder. If the code you wrote can be run, run it once and fix any errors. If the work the user asked for needs it, you may download files from the internet or install tools and libraries (say in your answer what you got and from where). Do not use commands that send the user's files or information outside. When done, write within two sentences, in the language the user spoke (English by default), what you built or changed, how the run went, and anything you could not verify."]
-        var env = ProcessInfo.processInfo.environment
-        env["PATH"] = (env["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-        p.environment = env
         p.currentDirectoryURL = URL(fileURLWithPath: d)
         let inP = Pipe(), outP = Pipe()
         p.standardInput = inP; p.standardOutput = outP; p.standardError = FileHandle.nullDevice

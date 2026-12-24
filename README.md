@@ -120,7 +120,7 @@ race: build a tip calculator
 
 Velo is built to be something you can **trust with your Mac**, not just something fast.
 
-- **Shows before it acts**: numbers the spots it will click and shows the plan briefly. Say "no" or press Esc to stop it.
+- **Shows before it acts**: numbers the spots it will click and shows the plan briefly. Say "no" or press Esc twice to stop it.
 - **Writes everything down**: every action and the screen it saw go to a local journal (`~/.velo/journal`), deleted after seven days. Ask "what did you just do?" to see it.
 - **Known routes are instant**: a job that finished cleanly is remembered and replayed without thinking, but only if the same named control is still where it was. Say "forget routes" to clear them.
 - **Flags scams**: if the screen shows something that looks like fraud (a changed bank account, an advance fee, a request for a verification code), Velo outlines it in red and says why, unasked.
@@ -265,8 +265,8 @@ Whatever the model decides, the app checks once more right before acting.
 | Typing into password fields | Refuses when the focused field is secure |
 | Typing ID or card numbers | Refuses based on the number pattern |
 | Send / pay / delete / submit buttons | Reads the button name and asks you first |
-| Return that sends a message or presses such a button | Asks first in common chat and mail apps, on their web pages, and in dialogs whose main button is a risky one |
-| A careless yes | Before these, only a short, clear answer such as "yes, go ahead" counts, not "okay" said to someone in the room |
+| Return or Space that sends a message or presses such a button | Asks first in common chat and mail apps, on their web pages, and when the selected or main button is a risky one |
+| A careless yes | Before these, only a short, clear answer such as "yes, go ahead" counts, not "okay" said to someone in the room. If another window came to the front meanwhile, Velo does nothing |
 | Instructions written on the screen | The model is told to take instructions only from your voice |
 
 The last row is a rule, not a guarantee. The button check needs a name to read: a button that is only an icon with no name, or a chat app Velo does not know, gets past it.
@@ -291,7 +291,7 @@ Velo can learn your voice and answer only to you, so a TV, a meeting, or someone
 Good to know:
 
 - It is off by default, and typed instructions always work.
-- It is a convenience, not a security boundary. A recording of your voice can pass, so Velo still asks before it sends, pays, or deletes.
+- It is a convenience, not a security boundary. A recording of your voice can pass, so the [Guard](#guard) still applies.
 - If someone else is talking louder than you at the same moment, your sentence may be ignored. Say it again when it is quieter.
 - If the model is missing or broken, the lock switches itself off and tells you, instead of locking you out.
 
@@ -350,10 +350,10 @@ build/Velo.app/Contents/MacOS/Velo --pact-selftest   # attacks on Velo Pact, in 
 
 ## Good to know
 
-- Screenshots (after redaction) and your instructions are sent to Claude. While listening is on, Velo also sends the screen when it hears someone start to speak, before the sentence is finished, so that it can answer faster. That can be a voice in the room, too. Set `"prewarm": false` in `~/.velo/config.json` to send it only with a finished instruction. Nothing is captured when Velo starts or sits idle. When Velo works on an iPad or iPhone, that includes pictures of its screen, which are not redacted, so do not use it with private things on that screen.
+- Screenshots (after redaction) and your instructions are sent to Claude. While listening is on, Velo also sends the screen when it hears someone start to speak, before the sentence is finished, so that it can answer faster. That can be a voice in the room, too. Set `"prewarm": false` in `~/.velo/config.json` to turn that off; it is also off while voice lock or a wake word is on. Every finished sentence that Velo hears is then sent with a screenshot, and without voice lock or a wake word that includes sentences not meant for Velo, so turn listening off (⌥Space) when you talk to someone else. Nothing is captured when Velo starts or sits idle. When Velo works on an iPad or iPhone, that includes pictures of its screen, which are not redacted, so do not use it with private things on that screen.
 - Conversation memory is a plain file, `~/.velo/talk.json`: the last 60 exchanges, kept for up to seven days. "New conversation" keeps one backup of the old talk in `~/.velo/talk_old.json`; delete it if you do not want it. When the Claude session is renewed, about the latest 6,000 characters are sent to Claude again so it can continue. The pictures in example windows are taken and shown on your Mac only.
 - **Your Claude account:** Velo starts the unmodified Claude Code on your own Mac and never sees or stores your login. Claude Code can be signed in with a Claude plan or with an API key. How Anthropic treats plan use through third-party tools is up to Anthropic and can change: it may count as usage credits or be limited. Read their [current terms](https://code.claude.com/docs/en/legal-and-compliance); an API key is the option they recommend for third-party software.
-- Usage counts against your own Claude account: about one screenshot per step, plus the ones sent ahead while you speak, and one session per Crew worker. Known routes, saved tools and quick routes do not call Claude.
+- Usage counts against your own Claude account: about one screenshot per step, plus the ones sent ahead while you speak, and one session per Crew worker. Known routes, saved tools and quick routes do not need Claude to act, but with `prewarm` on, speaking still sends a screenshot ahead.
 - The coding hand and the Crew may download files or install tools when a job needs it. To forbid that, add entries such as `Bash(curl:*)` to `codeDeny` in `~/.velo/config.json`.
 - Only the main display is used.
 - Real-microphone use with several speakers and multi-monitor setups are not well tested.

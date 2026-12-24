@@ -156,7 +156,7 @@ final class Crew {
         Output exactly one JSON object: {"jobs":[{"title":"short name, 1-3 words, at most 20 characters","task":"instructions"}]}
         """
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
+        p.executableURL = URL(fileURLWithPath: path); p.environment = Config.env(for: path)
         p.arguments = ["-p", prompt, "--strict-mcp-config", "--disable-slash-commands", "--tools", "", "--model", cfg.model, "--output-format", "json", "--max-turns", "1"]
         p.currentDirectoryURL = Config.dir
         let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice
@@ -216,13 +216,10 @@ final class Crew {
         if j.isTool { launchTool(n, j); return }
         guard let path = cfg.resolveClaude() else { finish(n, ok: false, "Claude Code was not found"); return }
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
+        p.executableURL = URL(fileURLWithPath: path); p.environment = Config.env(for: path)
         let deny = cfg.codeDeny + ["Bash(rm:*)", "Bash(open:*)", "Bash(osascript:*)", "Bash(ssh:*)", "Bash(scp:*)"]
         p.arguments = ["-p", "--strict-mcp-config", "--disable-slash-commands", j.task, "--output-format", "stream-json", "--verbose", "--model", cfg.codeModel, "--permission-mode", "acceptEdits",
                        "--allowedTools", cfg.codeTools, "--disallowedTools", deny.joined(separator: ","), "--append-system-prompt", Crew.rules]
-        var env = ProcessInfo.processInfo.environment
-        env["PATH"] = (env["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-        p.environment = env
         p.currentDirectoryURL = URL(fileURLWithPath: j.dir)
         let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice
         var buf = Data(); var answered = false

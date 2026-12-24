@@ -29,7 +29,7 @@ system_profiler SPAudioDataType | grep "Input Channels"   # any line = there is 
 - macOS older than 14: stop and say so.
 - No command line tools: run `xcode-select --install`, ask the user to press **Install** in the window that opens, and wait until `xcode-select -p` works.
 - Claude Code missing (for example, you are a different agent): send the user to https://claude.com/claude-code to install it and sign in.
-- Velo looks for `claude` in the usual folders and then asks the user's zsh. If it still says Claude Code is missing, set `"claudePath"` in `~/.velo/config.json` to the path that `command -v claude` shows, changing only that key.
+- Velo looks for `claude` in the usual folders and in those of nvm, fnm, volta, bun, pnpm, asdf and mise. If it still says Claude Code is missing, set `"claudePath"` in `~/.velo/config.json` to the path that `command -v claude` shows, changing only that key.
 - No microphone: tell the user. A Mac mini, Mac Studio or Mac Pro has none built in, so they need a headset, webcam or USB microphone. Typing (⌥⇧Space) works without one, so you can go on.
 
 ## 2. Build and install
@@ -65,7 +65,7 @@ Then ask the user to quit Velo and open it again, because macOS applies Screen R
 Ask the user to press **⌥Space** and say "open Safari", or press **⌥⇧Space** and type it. Ask what they saw. Only when it worked, tell them:
 
 - **Esc twice** stops Velo at any time.
-- Velo asks before it sends, pays or deletes. It is experimental, so stay near the Mac.
+- Velo asks before it sends, pays or deletes when it can recognize the button or the app. It is experimental, so stay near the Mac.
 - It uses their own Claude account, about one screenshot per step, plus some while it hears speech, to answer faster.
 
 ## 5. iPad or iPhone (optional, only if the user asks)
