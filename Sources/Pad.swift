@@ -142,6 +142,7 @@ enum Pad {
     private static func watch(_ my: Int) {
         var eye = IPad(dir: dir), last = CGSize.zero, fails = 0
         while onMain({ watchID == my && panel?.isVisible == true }) {
+            autoreleasepool { // without this every mirrored picture stays in memory for as long as the window is open
             if let s = try? eye.shot(), let img = NSImage(data: s.jpeg) {
                 fails = 0; let turned = s.size != last; last = s.size
                 DispatchQueue.main.async { if turned { fit(s.size) }; view?.shot(img, s.size) }
@@ -149,6 +150,7 @@ enum Pad {
             } else {
                 fails += 1; if fails > 3 { DispatchQueue.main.async { view?.off = true; view?.needsDisplay = true } }
                 Thread.sleep(forTimeInterval: 1); eye = IPad(dir: dir)
+            }
             }
         }
     }

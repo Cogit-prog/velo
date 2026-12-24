@@ -49,7 +49,29 @@ That is one of the things Velo does. You speak; Velo looks at the screen, clicks
 >
 > **Languages:** Velo answers in the language you speak. Set `"locale"` in `~/.velo/config.json` to any language macOS speech recognition supports (`en-US`, `ja-JP`, `es-ES`, `de-DE`, …) and free-form requests go to Claude in that language. The built-in instant commands (Crew, Crew Race, quick routes, "continue", …) are English for now; other languages are welcome as contributions.
 
-## Quick start
+## Install
+
+**Let your AI install it.** Open [Claude Code](https://claude.com/claude-code) on your Mac and paste this:
+
+```text
+Install Velo on my Mac: github.com/cogit-prog/velo
+```
+
+It checks your Mac, builds Velo and walks you through the rest. You only switch on four macOS permissions yourself. (AI agents: follow [INSTALL.md](INSTALL.md).)
+
+<p align="center"><img src="docs/how.png" width="760" alt="How Velo works, what you need, and how to install it"></p>
+
+### What you need
+
+| | |
+|---|---|
+| **Mac** | macOS 14 or later, Apple silicon or Intel (tested on an M4 Mac mini only) |
+| **Microphone** | A MacBook or iMac has one. A Mac mini, Mac Studio or Mac Pro needs a headset, webcam or USB mic. You can also type instead. |
+| **Claude Code** | Installed and signed in. Velo is free; what it does counts against your own Claude account. |
+| **Internet** | Yes. Screenshots and instructions go to Claude. |
+| **iPad or iPhone** (optional) | iPadOS or iOS 17+, a cable for the first setup, full Xcode, an Apple ID, and Tailscale |
+
+### Or do it by hand
 
 ```sh
 git clone https://github.com/Cogit-prog/velo.git && cd velo
@@ -57,7 +79,7 @@ git clone https://github.com/Cogit-prog/velo.git && cd velo
 open build/Velo.app
 ```
 
-Or skip the build: download [Velo-0.3.0-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.3.0/Velo-0.3.0-macos.zip) (Apple silicon and Intel). It is not notarized, so macOS blocks the first launch: open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine Velo.app`. Either way you need [Claude Code](https://claude.com/claude-code) installed and signed in.
+There is also a prebuilt [Velo-0.3.0-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.3.0/Velo-0.3.0-macos.zip). It is not notarized, so macOS blocks the first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
 
 Grant Accessibility, Screen Recording, Microphone and Speech Recognition when asked, then press **⌥Space** and talk, or **⌥⇧Space** and type. Things to try:
 
