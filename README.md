@@ -97,7 +97,7 @@ race: build a tip calculator
 
 ## What it does
 
-- **Voice**: live dictation with macOS speech recognition, on-device when available.
+- **Voice**: live dictation with macOS speech recognition. It runs on your Mac when macOS supports that for your language; otherwise the audio goes to Apple.
 - **Text**: press ⌥⇧Space to type an instruction instead.
 - **Answers on screen**: what it heard, its reply, pointer rings and notes float above your windows. They are not included in the screenshots Velo takes.
 - **Control**: click, drag, scroll, type, shortcuts, open apps and URLs.
@@ -265,9 +265,11 @@ Whatever the model decides, the app checks once more right before acting.
 | Typing into password fields | Refuses when the focused field is secure |
 | Typing ID or card numbers | Refuses based on the number pattern |
 | Send / pay / delete / submit buttons | Reads the button name and asks you first |
+| Return that sends a message or presses such a button | Asks first in common chat and mail apps, on their web pages, and in dialogs whose main button is a risky one |
+| A careless yes | Before these, only a short, clear answer such as "yes, go ahead" counts, not "okay" said to someone in the room |
 | Instructions written on the screen | The model is told to take instructions only from your voice |
 
-The last row is a rule, not a guarantee.
+The last row is a rule, not a guarantee. The button check needs a name to read: a button that is only an icon with no name, or a chat app Velo does not know, gets past it.
 
 ## Voice lock (optional)
 
@@ -365,7 +367,7 @@ build/Velo.app/Contents/MacOS/Velo --pact-selftest   # attacks on Velo Pact, in 
 - Instant commands (Crew, Crew Race, quick routes) in more languages.
 - Better handling of file Open and Save dialogs, and of several people talking at once with voice lock on.
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. Almost all of the code was written with Claude Code.
 
 ## Contact
 
