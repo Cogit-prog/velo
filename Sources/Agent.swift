@@ -42,16 +42,28 @@ final class Agent {
         let skip: Set<String> = ["please", "ok", "okay", "now", "and", "then", "just", "can", "could", "would", "you", "let's", "lets", "go", "ahead"]
         return words(s).first(where: { !skip.contains($0) }).map { verbs.contains($0) } ?? false
     }
-    static func saysNo(_ s: String) -> Bool { hears(no, s) }
+    // Short answers in other languages. The whole answer has to be made of these words, so a longer sentence never counts as a yes.
+    // `clear` ones are plain orders ("go ahead", "send it"); the everyday "yes" of a chat is not enough to send, pay or delete.
+    static let localYes: Set<String> = ["네", "넵", "예", "응", "그래", "좋아", "좋아요", "はい", "うん", "お願いします", "ja", "sí", "si", "vale", "oui", "d'accord", "sim", "是", "好", "好的"]
+    static let localClear: Set<String> = ["진행해", "진행해줘", "진행해요", "시작해", "시작해줘", "보내", "보내줘", "해줘", "確認", "進めて", "送って", "adelante", "confirmo", "bestätigen", "mach", "weiter", "confirmer", "allez-y", "confirmar", "确认"]
+    static let localFill: Set<String> = ["해", "줘", "주세요", "진행", "시작", "벨로", "velo", "bitte", "por", "favor", "s'il", "vous", "plaît"]
+    static let localNo: Set<String> = ["아니", "아니요", "아니오", "아뇨", "취소", "취소해", "그만", "하지마", "안돼", "마", "いいえ", "だめ", "キャンセル", "やめて", "nein", "abbrechen", "nicht", "non", "annuler", "pas", "não", "nao", "cancelar", "不", "取消"]
+    private static func localYes(_ s: String, clear: Bool) -> Bool {
+        let w = words(s)
+        guard !w.isEmpty, w.count <= 4, !s.contains("?"), !s.contains("？"), !saysNo(s), w.allSatisfy({ localYes.contains($0) || localClear.contains($0) || localFill.contains($0) }) else { return false }
+        return w.contains(where: localClear.contains) || s.contains("진행 해") || s.contains("시작 해") || (!clear && w.contains(where: localYes.contains))
+    }
+    static func saysNo(_ s: String) -> Bool { hears(no, s) || words(s).contains(where: localNo.contains) }
     /// A yes is a short answer made of nothing but yes words: "yes, go ahead". "Okay, I'll call you back", said to someone in the room, is not one. "Don't do it" is a no.
     static func saysYes(_ s: String) -> Bool {
         let w = words(s.lowercased().replacingOccurrences(of: "thank you", with: "thanks"))       // "you do it" is not a yes, so "you" is not in the list
         let polite: Set<String> = ["please", "velo", "thanks", "that's", "fine", "it", "that", "this", "them", "now", "and", "the", "send", "pay", "buy", "delete", "post", "message", "email", "mail", "file", "files", "order"]
         let own = Set(yes.flatMap { $0.split(separator: " ").map(String.init) })
+        if localYes(s, clear: false) { return true }
         return w.count <= 8 && !s.contains("?") && hears(yes, s) && !hears(no, s) && w.allSatisfy { own.contains($0) || polite.contains($0) }
     }
     /// Before sending, paying or deleting, a bare "ok" or "sure" is not enough: people say those to each other all day
-    static func saysClearYes(_ s: String) -> Bool { saysYes(s) && hears(["yes", "go ahead", "go for it", "do it", "please do", "confirm", "proceed"], s) }
+    static func saysClearYes(_ s: String) -> Bool { localYes(s, clear: true) || saysYes(s) && hears(["yes", "go ahead", "go for it", "do it", "please do", "confirm", "proceed"], s) }
     static func saysStop(_ s: String) -> Bool { hears(stopWords, s) }
 
     // ── Interrupting while working: pace ("faster", "slow down") ──

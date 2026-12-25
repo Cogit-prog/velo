@@ -396,6 +396,8 @@ if args.contains("--selftest") {
         let f = ISO8601DateFormatter(), now = Date(), old = f.string(from: now.addingTimeInterval(-8 * 86400)), new = f.string(from: now.addingTimeInterval(-3600))
         expect(LogFile.recent("[\(old)] heard a\nsecond line\n[\(new)] heard b\nmore\n", now: now) == "[\(new)] heard b\nmore\n", "log: lines older than a week are dropped")
     }
+    expect(["네", "응", "네, 진행해 줘", "그래 시작해", "はい", "Ja", "sí", "oui"].allSatisfy(Agent.saysYes) && ["어", "응 어제 갔어", "네?", "네 아니요", "하지 마", "네 그건 어제 보냈어요", "si no quiero"].allSatisfy { !Agent.saysYes($0) }, "other languages: short yes and no")
+    expect(["진행해", "네 보내 줘", "adelante"].allSatisfy(Agent.saysClearYes) && ["네", "응", "はい", "ja", "보내지 마", "네 안 돼"].allSatisfy { !Agent.saysClearYes($0) } && Agent.saysNo("아니") && Agent.saysNo("nein") && !Agent.saysNo("know"), "other languages: a chatty yes does not send, pay or delete")
     expect(Agent.saysYes(Race.bare(Remote.aim("yes", "mac")).lowercased()) && Agent.saysNo(Race.bare(Remote.aim("no", "mac")).lowercased()) && Crew.parseAssign(Race.bare(Remote.aim("have the crew sort my receipts", "mac"))) == "sort my receipts", "English: answering the Crew from the phone")
     expect(Crew.parseSave("save it as the receipt sorter tool") == "receipt sorter" && Crew.parseSave("list tools") == nil, "English: save as tool")
     expect(Race.parseStart("race: a pomodoro timer") == "a pomodoro timer" && Race.parseStart("a to-do list app in three designs") == "a to-do list app" && Race.parseStart("race cars are fast") == nil, "English: Crew Race start")
