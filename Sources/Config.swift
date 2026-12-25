@@ -25,6 +25,7 @@ struct Config: Codable {
     var sketchModel: String = ""             // brain that draws live diagrams (empty = same as model)
 
     /// Settings and memory. VELO_HOME points a development copy at its own folder.
+    static var broken = false            // the settings file exists but is not valid JSON
     static let dir = ProcessInfo.processInfo.environment["VELO_HOME"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".velo")
     static let file = dir.appendingPathComponent("config.json")
 
@@ -54,7 +55,7 @@ struct Config: Codable {
                 for (k, v) in user { all[k] = v }
                 if let md = try? JSONSerialization.data(withJSONObject: all), let got = try? JSONDecoder().decode(Config.self, from: md) { return got }
             }
-            log("could not read the settings file; starting with defaults"); return c
+            broken = true; log("could not read the settings file; starting with defaults"); return c
         }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let d = try? enc.encode(c) { try? d.write(to: file) }
@@ -89,4 +90,23 @@ func log(_ s: String) {
     let f = Config.dir.appendingPathComponent("log.txt")
     if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
     else { try? FileManager.default.createDirectory(at: Config.dir, withIntermediateDirectories: true); try? line.data(using: .utf8)!.write(to: f) }
+}
+
+/// The log holds what Velo heard, so it does not pile up: lines older than a week are dropped at launch, and only this Mac account can read the folder.
+enum LogFile {
+    static func recent(_ text: String, now: Date = Date(), days: Double = 7) -> String {
+        let f = ISO8601DateFormatter(); var keep = false                      // a line without its own time belongs to the line above it
+        return text.split(separator: "\n", omittingEmptySubsequences: false).filter { l in
+            if l.first == "[", let e = l.firstIndex(of: "]"), let d = f.date(from: String(l[l.index(after: l.startIndex)..<e])) { keep = now.timeIntervalSince(d) < days * 86400 }
+            return keep
+        }.joined(separator: "\n")
+    }
+    static func tidy() {
+        let fm = FileManager.default, u = Config.dir.appendingPathComponent("log.txt")
+        if fm.fileExists(atPath: Config.dir.path) { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: Config.dir.path) }
+        guard let d = try? Data(contentsOf: u) else { return }
+        let old = String(decoding: d, as: UTF8.self), new = recent(old)
+        if new != old { try? new.data(using: .utf8)!.write(to: u, options: .atomic) }
+        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: u.path)
+    }
 }

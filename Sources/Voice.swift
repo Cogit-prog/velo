@@ -22,11 +22,19 @@ final class Voice {
     private var buffers = 0
     var onDevice = true
     private var firstWord: Date?         // when the current sentence's first word was recognized
+    var onTrouble: ((String) -> Void)?   // hearing stopped working: say so instead of showing "Listening"
+    private var fails = 0
     private var feeding = false          // while test audio is being fed, microphone audio is not mixed in
 
     init(cfg: Config) {
         recognizer = SFSpeechRecognizer(locale: Locale(identifier: cfg.locale))
         silence = cfg.silenceSec
+        // A headset connected or removed while listening stops the audio engine: start it again with the new microphone
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            guard let self = self, self.listening, !self.engine.isRunning else { return }
+            log("microphone changed"); self.stop(); self.engine.inputNode.removeTap(onBus: 0); self.tapInstalled = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if let why = self.start() { self.onTrouble?(why) } }
+        }
     }
 
     static func authorize(_ done: @escaping (Bool, String) -> Void) {
@@ -98,6 +106,7 @@ final class Voice {
             DispatchQueue.main.async {
                 guard let self = self, gen == self.generation, self.listening else { return }
                 if let r = result {
+                    self.fails = 0
                     let t = r.bestTranscription.formattedString
                     if t != self.text { if self.text.isEmpty { self.firstWord = Date() }; self.text = t; self.lastChange = Date(); self.onPartial?(t) }
                     if r.isFinal { self.flush() }
@@ -105,6 +114,11 @@ final class Voice {
                     // if the same error repeats, log it once and do not retry immediately (avoids spinning)
                     let msg = "\((e as NSError).domain) \((e as NSError).code) \(e.localizedDescription)"
                     if msg != self.lastError { self.lastError = msg; log("speech recognition error: \(msg)  (on-device \(self.recognizer?.supportsOnDeviceRecognition == true))") }
+                    if ![203, 216, 301, 1110].contains((e as NSError).code) { self.fails += 1 }      // those mean silence or our own cancel
+                    if self.fails >= 6 {
+                        self.fails = 0; self.lastError = ""; self.stop()
+                        self.onTrouble?("I stopped hearing you: \(e.localizedDescription) Check that Dictation is on in System Settings > Keyboard, then press ⌥Space."); return
+                    }
                     let t = self.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     self.text = ""
                     VoiceLock.shared.cut(since: self.firstWord); self.firstWord = nil

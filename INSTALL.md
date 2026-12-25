@@ -28,7 +28,8 @@ system_profiler SPAudioDataType | grep "Input Channels"   # any line = there is 
 
 - macOS older than 14: stop and say so.
 - No command line tools: run `xcode-select --install`, ask the user to press **Install** in the window that opens, and wait until `xcode-select -p` works.
-- Claude Code missing (for example, you are a different agent): send the user to https://claude.com/claude-code to install it and sign in.
+- `claude` not found: this is normal if you run inside the Claude desktop app, which does not add the command. Velo needs it. Tell the user, and with their OK run Anthropic's installer, `curl -fsSL https://claude.ai/install.sh | bash`. It goes to `~/.local/bin/claude`, where Velo looks.
+- Check the sign-in with `claude auth status` (use `~/.local/bin/claude` if the command is not found yet). If it is signed out, ask the user to open Terminal, run `~/.local/bin/claude auth login` and finish in the browser. It needs a paid Claude plan or an API account; the free plan does not include Claude Code. Do not go on to step 2 before this works.
 - Velo looks for `claude` in the usual folders and in those of nvm, fnm, volta, bun, pnpm, asdf and mise. If it still says Claude Code is missing, set `"claudePath"` in `~/.velo/config.json` to the path that `command -v claude` shows, changing only that key.
 - No microphone: tell the user. A Mac mini, Mac Studio or Mac Pro has none built in, so they need a headset, webcam or USB microphone. Typing (⌥⇧Space) works without one, so you can go on.
 
@@ -41,7 +42,9 @@ build/Velo.app/Contents/MacOS/Velo --selftest
 mkdir -p ~/Applications && ditto build/Velo.app ~/Applications/Velo.app
 ```
 
-If `~/velo` exists but `git -C ~/velo remote -v` does not show this repository, use `~/velo-app` instead. If Velo is already running, ask the user to quit it before the `ditto` line.
+If `~/velo` exists but `git -C ~/velo remote -v` does not show this repository, use `~/velo-app` instead. If Velo is already running, ask the user to quit it before the `ditto` line. If the pull fails, stop and show that error; the clone error after it is only a consequence. After an update, macOS may refuse Velo although its switches are still on: ask the user to remove Velo from Accessibility and Screen Recording with the minus button, open Velo and allow both again.
+
+Velo listens in English unless told otherwise. If the user will speak another language, set `"locale"` in `~/.velo/config.json` before the first launch, for example `{"locale": "de-DE"}`. If the file exists, change only that key. Tell them that the built-in instant commands are still English.
 
 ## 3. Let the user grant the permissions
 
@@ -49,7 +52,12 @@ If `~/velo` exists but `git -C ~/velo remote -v` does not show this repository, 
 open ~/Applications/Velo.app
 ```
 
-macOS asks for four permissions. Explain each one, and let the user switch it on in **System Settings → Privacy & Security**:
+There is no Dock icon. The user should see a small bar near the top of the screen and "Velo" in the menu bar.
+
+macOS asks for four permissions, in two rounds. Explain each one:
+
+1. **Now:** Accessibility and Screen Recording. The user switches Velo on in **System Settings → Privacy & Security**.
+2. **After the restart below, at the first ⌥Space:** Speech Recognition, then Microphone. The user clicks **Allow** in the two small windows. Do not look for Velo in those two lists before that; it is not there yet.
 
 | Permission | Why |
 |---|---|
@@ -58,11 +66,11 @@ macOS asks for four permissions. Explain each one, and let the user switch it on
 | Microphone | to hear you |
 | Speech Recognition | to turn speech into text |
 
-Then ask the user to quit Velo and open it again, because macOS applies Screen Recording only after a restart.
+After round 1, ask the user to quit Velo (click "Velo" in the menu bar → **Quit Velo**), then open it again with the command above, because macOS applies Screen Recording only after a restart. The bubble should now say "Ready. Press ⌥Space to start listening". If it says "Needed first: ...", fix what it names before you go on.
 
 ## 4. Try it together
 
-Ask the user to press **⌥Space** and say "open Safari", or press **⌥⇧Space** and type it. Ask what they saw. Only when it worked, tell them:
+Ask the user to press **⌥Space** and say "open Safari", or press **⌥⇧Space** and type it. This only shows that Velo hears them: it runs without Claude and without the screen. Then ask for "open Calculator and work out 12 times 34". This one needs Claude, Screen Recording and Accessibility. Ask what they saw. If Velo says Claude did not answer or is signed out, go back to `claude auth status` in step 1. If ⌥Space opens another app, click the microphone on Velo's bar. Only when Calculator shows 408, tell them:
 
 - **Esc twice** stops Velo at any time.
 - Velo asks before it sends, pays or deletes when it can recognize the button or the app. It is experimental, so stay near the Mac.

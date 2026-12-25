@@ -530,7 +530,8 @@ final class Overlay {
     private func ui(_ f: @escaping (OverlayView) -> Void) {
         if Thread.isMainThread { f(view) } else { DispatchQueue.main.async { f(self.view) } }
     }
-    func status(_ s: String, _ c: NSColor) { Remote.set("status", s); ui { $0.status = s; $0.statusColor = c; $0.statusChanged() } }
+    var micOn: (() -> Bool)?             // "Listening" is only shown while the microphone is really on
+    func status(_ raw: String, _ col: NSColor) { let off = raw == "Listening" && micOn?() == false, s = off ? "Idle" : raw, c = off ? NSColor.systemGray : col; Remote.set("status", s); ui { $0.status = s; $0.statusColor = c; $0.statusChanged() } }
     func typing(_ on: Bool) { ui { $0.typing = on } }
     func heard(_ s: String) { Remote.set("heard", s); ui { $0.heard = s } }
     var onSay: ((String) -> Void)?

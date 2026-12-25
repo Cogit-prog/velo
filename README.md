@@ -1,72 +1,55 @@
 <h1 align="center">Velo</h1>
 
-<p align="center"><b>Talk to your Mac. It sees the screen, does the work, and answers on screen.</b></p>
+<p align="center"><b>Talk to your Mac. It looks at the screen, then clicks and types for you.</b></p>
 
 <p align="center">
-An open-source, voice-driven computer-use assistant for macOS, built on <a href="https://claude.com/claude-code">Claude Code</a>.<br>
-No Velo account and no Velo server. It runs the Claude Code you are already signed in to, and screenshots go to Claude through it.
+An open-source voice assistant for macOS, built on <a href="https://claude.com/claude-code">Claude Code</a>.<br>
+Free and MIT licensed. You need your own Claude Code account, and Velo uses its allowance.
 </p>
 
 <p align="center">
 <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-black">
-<img alt="Swift" src="https://img.shields.io/badge/Swift-5-orange">
 <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue">
 <img alt="Status: experimental" src="https://img.shields.io/badge/status-experimental-yellow">
 </p>
 
 <p align="center">
-<b><a href="#install">Install</a></b> · <b><a href="#answers-only-to-your-voice">Voice lock</a></b> · <a href="#crew-and-crew-race">Crew Race</a> · <a href="#ipad-and-iphone">iPad and iPhone</a> · <a href="#good-to-know">What is sent to Claude</a>
+<b><a href="#install">Install</a></b> · <a href="#before-you-install">Cost, permissions, privacy</a> · <a href="#voice-lock-optional">Voice lock</a> · <a href="#ipad-and-iphone">iPad and iPhone</a>
 </p>
 
 <p align="center">
 <img src="docs/demo.gif" width="760" alt="Velo opens Calculator and works out 12 times 34 by voice, builds three designs side by side, and draws a diagram while someone talks"><br>
-<sub>Films (they download): <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-highlight-720p.mp4">40 seconds, 5 MB</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">the full film, 7:31, 38 MB</a></sub>
+<sub>Real recording, partly sped up.</sub>
 </p>
 
-Press **⌥Space** and say what you want. Velo looks at the screen, shows what it is about to click, and does it. Press **Esc twice** to stop.
+Press **⌥Space** and say "open Safari" or "where do I change the wallpaper?". Press **⌥⇧Space** to type instead. Press **Esc twice** to stop.
 
-## Answers only to your voice
+> **Experimental.** Made by one person, cogit, and tested on one Mac (M4 mini). No confirmed outside users yet. Stay near the Mac while it works.
 
-<p align="center">
-<img src="docs/voicelock-hook.gif" width="760" alt="Another voice says open the calculator and Velo ignores it. The enrolled voice says the same words and the calculator opens."><br>
-<sub>Same words, two voices. Both voices are AI-made (one is a copy of mine). The screen is a real recording, cut for length.</sub>
-</p>
+## Before you install
 
-With voice lock on, someone else says "open the calculator": Velo shows "Not an enrolled voice. Ignored." and does not act on it. You say the same words, and it opens.
-
-1. Install Velo, press **⌥⇧Space** and type **set up voice lock**.
-2. The first time, Velo asks to download an 80 MB voice model. Press **⌥⇧Space** again and type **download it**.
-3. Read three short lines aloud. Voice lock is on.
-
-It is optional and off until you set it up. Voices are compared on your Mac, and only a numeric fingerprint is saved, never a recording. It is a convenience, not a security lock: a recording of your voice can pass. [How it works, and its limits](#voice-lock-optional).
-
-> **Status: experimental.** Built by one person and tested on a single machine (M4 Mac mini). Velo controls your Mac by voice, creates files, and can download and install things. Read [Guard](#guard) and [Good to know](#good-to-know) before you use it.
-
-**Also in Velo:** say "race: build a café order screen" and [three Claude workers build three designs](#crew-and-crew-race) side by side; [live diagrams](#see-it) while you talk; [iPad and iPhone](#ipad-and-iphone); and [Velo Pact](#velo-pact-preview), a preview of a messenger for people and their agents.
+| | |
+|---|---|
+| **Cost** | Velo is free. Claude Code needs a Pro, Max, Ultra, Team, Enterprise or Console account; the free Claude plan does not include it. Velo sends about one screenshot per step, plus some while you speak, and that counts against your account. [Details](#good-to-know) |
+| **Permissions** | Accessibility, to click and type. Screen Recording, to see the screen. Microphone and Speech Recognition, to hear you. You switch them on yourself. |
+| **What leaves your Mac** | Your instructions and screenshots go to Claude through your own Claude Code. There is no Velo server. While listening is on, Velo can also send the screen and words that were not meant for it, so turn it off with ⌥Space when you talk to someone else. If macOS cannot recognize your language on the Mac, the audio goes to Apple. |
+| **What it hides** | Windows of 1Password, Keychain Access and Passwords are blacked out in Mac screenshots. You can add apps. |
+| **What stays on your Mac** | A journal with screenshots, and a text log of what it heard. Both are in `~/.velo`, readable only by your Mac account, and anything older than seven days is deleted when Velo starts. |
+| **Before it acts** | It shows its plan for about half a second, then clicks. It asks first when it recognizes a send, pay or delete button. It can miss one, for example an icon with no name. [Limits](#guard) |
 
 ## Install
 
-**Let your AI install it.** Open [Claude Code](https://claude.com/claude-code) on your Mac and paste this:
+You need macOS 14 or later, the Xcode command line tools (`xcode-select --install`) and [Claude Code](https://claude.com/claude-code), signed in. Velo uses the `claude` command: the Claude desktop app alone is not enough, and the install below adds the command if it is missing. A Mac mini, Mac Studio or Mac Pro also needs a microphone, or you can type.
+
+**Let Claude Code do it.** Paste this into Claude Code on your Mac:
 
 ```text
 Install Velo on my Mac: github.com/cogit-prog/velo
 ```
 
-It follows [INSTALL.md](INSTALL.md), which you can read first: check the Mac, build from source, copy the app to `~/Applications`, no `sudo`. You only switch on four macOS permissions yourself.
+It follows [INSTALL.md](INSTALL.md), which you can read first. It builds from source, copies the app to `~/Applications` and does not use `sudo`.
 
-<p align="center"><img src="docs/how.png" width="760" alt="How Velo works, what you need, and how to install it"></p>
-
-### What you need
-
-| | |
-|---|---|
-| **Mac** | macOS 14 or later, Apple silicon or Intel (tested on an M4 Mac mini only) |
-| **Microphone** | A MacBook or iMac has one. A Mac mini, Mac Studio or Mac Pro needs a headset, webcam or USB mic. You can also type instead. |
-| **Claude Code** | Installed and signed in. Velo is free; what it does counts against your own Claude account. |
-| **Internet** | Yes. Screenshots and instructions go to Claude. |
-| **iPad or iPhone** (optional) | iPadOS or iOS 17+, a cable for the first setup, full Xcode, an Apple ID, and Tailscale |
-
-### Or do it by hand
+**Or build it yourself.** [build.sh](build.sh) is 15 lines and takes about a minute:
 
 ```sh
 git clone https://github.com/Cogit-prog/velo.git && cd velo
@@ -74,23 +57,21 @@ git clone https://github.com/Cogit-prog/velo.git && cd velo
 open build/Velo.app
 ```
 
-There is also a prebuilt [Velo-0.3.1-macos.zip](https://github.com/Cogit-prog/velo/releases/download/v0.3.1/Velo-0.3.1-macos.zip). It is not notarized, so macOS blocks the first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
+Allow **Accessibility** and **Screen Recording**, then **quit Velo from its menu and open it again**. Velo is a small bar near the top of the screen, with no Dock icon. If ⌥Space opens another app, click the microphone on the bar.
 
-Velo shows a small bar near the top of the screen and its name in the menu bar; there is no Dock icon. Allow **Accessibility** and **Screen Recording** when macOS asks, then **quit Velo from its menu and open it again**, because Screen Recording only works after a restart. Microphone and Speech Recognition are asked for the first time you talk.
+<details>
+<summary>Why build it? Is there a download?</summary>
 
-Press **⌥Space** and talk, or **⌥⇧Space** and type. If ⌥Space opens another app (ChatGPT for Mac uses it by default), change it there or click the microphone on Velo's bar. Things to try:
+Velo is not notarized by Apple, so building it lets you read what you run. There is a [prebuilt zip of 0.3.1](https://github.com/Cogit-prog/velo/releases/download/v0.3.1/Velo-0.3.1-macos.zip), but it can be older than the source, and macOS blocks its first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
+</details>
 
-```text
-open Safari
-where do I change the wallpaper?
-draw a diagram: our launch has three phases ...
-in the background, total the receipts in ~/Desktop/receipts and summarize the memos
-race: build a tip calculator
-```
+**Remove it:** quit Velo, then move the app, the cloned folder and `~/.velo` to the Trash.
 
-**Languages:** Velo answers in the language you speak. Set `"locale"` in `~/.velo/config.json` to any language macOS speech recognition supports (`en-US`, `ja-JP`, `es-ES`, `de-DE`, …) and free-form requests go to Claude in that language. The built-in instant commands (voice lock, Crew, Crew Race, quick routes, "continue", …) are English for now; other languages are welcome as contributions.
+**Languages:** set `"locale"` in `~/.velo/config.json`, for example `ja-JP` or `de-DE`. Instant commands such as "set up voice lock" are English only for now.
 
-**Tried it?** Whatever happened, [tell me in an issue](https://github.com/Cogit-prog/velo/issues/new), above all "it stopped at this step". If it helped you, a star helps the next person find it.
+**Try next:** "where do I change the wallpaper?", "draw a diagram: our launch has three phases", "in the background, total the receipts in ~/Desktop/receipts", "race: build a tip calculator".
+
+**It stopped at some step?** [Tell me in an issue](https://github.com/Cogit-prog/velo/issues/new).
 
 ## See it
 
@@ -290,6 +271,11 @@ The last row is a rule, not a guarantee. The button check knows the words in Eng
 
 ## Voice lock (optional)
 
+<p align="center">
+<img src="docs/voicelock-hook.gif" width="760" alt="Another voice says open the calculator and Velo ignores it. The enrolled voice says the same words and the calculator opens."><br>
+<sub>Same words, two voices. Both voices are AI-made (one is a copy of mine). The screen is a real recording, cut for length.</sub>
+</p>
+
 Velo can learn your voice and answer only to you, so a TV, a meeting, or someone walking by cannot give it instructions.
 
 - Say **"set up voice lock"** and read three short lines. That is the whole setup.
@@ -391,6 +377,8 @@ Issues and pull requests are welcome. Almost all of the code was written with Cl
 Questions, ideas, or collaboration: [amper200191@gmail.com](mailto:amper200191@gmail.com), or open an issue.
 
 ## About the films
+
+Films (they download): <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-highlight-720p.mp4">40 seconds, 5 MB</a> · <a href="https://github.com/Cogit-prog/velo/releases/download/v0.1.0/velo-film-720p.mp4">the full film, 7:31, 38 MB</a>
 
 The screen recordings in the film are real Velo sessions, sped up where marked. The live-action scenes were made with generative AI, the voices are synthetic, and the music is AI-generated. No real people appear in it.
 

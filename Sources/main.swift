@@ -172,11 +172,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         agent.onNeedListen = { [weak self] in if self?.voice.listening == false { self?.toggleListen() } }
         VoiceLock.shared.say = { [weak self] s in if s.isEmpty { self?.overlay.say("") } else { self?.overlay.say(s, for: 7) } }
         VoiceLock.shared.needListen = { [weak self] in if self?.voice.listening == false { self?.toggleListen() } }
+        voice.onTrouble = { [weak self] s in self?.overlay.status("Error", .systemRed); self?.overlay.say(s) }
+        overlay.micOn = { [weak self] in self?.voice.listening ?? false }
         voice.onFinal = { [weak self] t in
             if VoiceLock.shared.enrolling { VoiceLock.shared.heardWhileEnrolling(t); self?.overlay.heard(""); return }
             // Voice lock (optional): a sentence from a voice that is not enrolled is dropped here, before anything acts on it
             if let v = VoiceLock.shared.check() {
-                log(String(format: "voice  %.2f %@ (%.1fs)  %@", v.score, v.pass ? "ok" : "ignored", v.speechSec, v.pass ? "" : t))
+                log(String(format: "voice  %.2f %@ (%.1fs)", v.score, v.pass ? "ok" : "ignored", v.speechSec))      // never the words of someone who is not enrolled
                 if !v.pass {
                     // say so in a bubble only when no answer is on screen (a TV should not wipe out what Velo just told you)
                     self?.overlay.heard("")
@@ -247,11 +249,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var need: [String] = []
         if !ax { need.append("Accessibility") }
         if !sc { need.append("Screen Recording") }
-        if cfg.resolveClaude() == nil { need.append("Claude Code installed") }
+        let noClaude = cfg.resolveClaude() == nil
         overlay.status("Idle", .systemGray)
-        overlay.say(need.isEmpty ? "Ready. Press ⌥Space to start listening, or ⌥⇧Space to type."
+        overlay.say(Config.broken ? "Your settings file (~/.velo/config.json) has a typo, so Velo is using its defaults. Fix it and reopen Velo."
+                    : noClaude ? "Velo needs the claude command, and it isn't on this Mac yet. The Claude desktop app alone is not enough. Step 1 of INSTALL.md shows how." + (need.isEmpty ? "" : " Also switch on: \(need.joined(separator: ", ")).")
+                    : need.isEmpty ? "Ready. Press ⌥Space to start listening, or ⌥⇧Space to type."
                                  : "Needed first: \(need.joined(separator: ", ")). Allow Velo in System Settings › Privacy & Security, then relaunch.")
-        Journal.prune()
+        Journal.prune(); LogFile.tidy()
         agent.warmUp()
         Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.agent.tick() }
     }
@@ -388,6 +392,10 @@ if args.contains("--selftest") {
     expect(Promises.parse("from now on I'll use Chrome") == nil, "English: not a shortcut phrase")
     expect(Coder.looksLikeCode("write a python script that renames files") && !Coder.looksLikeCode("write an email to my boss"), "English: coding request")
     expect(Crew.parseAssign("in the background, organize my Downloads folder by date") == "organize my Downloads folder by date" && Crew.parseAssign("have the crew sort my receipts") == "sort my receipts" && Crew.parseAssign("what's running in the background") == nil, "English: Crew assign")
+    do {
+        let f = ISO8601DateFormatter(), now = Date(), old = f.string(from: now.addingTimeInterval(-8 * 86400)), new = f.string(from: now.addingTimeInterval(-3600))
+        expect(LogFile.recent("[\(old)] heard a\nsecond line\n[\(new)] heard b\nmore\n", now: now) == "[\(new)] heard b\nmore\n", "log: lines older than a week are dropped")
+    }
     expect(Agent.saysYes(Race.bare(Remote.aim("yes", "mac")).lowercased()) && Agent.saysNo(Race.bare(Remote.aim("no", "mac")).lowercased()) && Crew.parseAssign(Race.bare(Remote.aim("have the crew sort my receipts", "mac"))) == "sort my receipts", "English: answering the Crew from the phone")
     expect(Crew.parseSave("save it as the receipt sorter tool") == "receipt sorter" && Crew.parseSave("list tools") == nil, "English: save as tool")
     expect(Race.parseStart("race: a pomodoro timer") == "a pomodoro timer" && Race.parseStart("a to-do list app in three designs") == "a to-do list app" && Race.parseStart("race cars are fast") == nil, "English: Crew Race start")

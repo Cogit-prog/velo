@@ -117,6 +117,8 @@ final class Brain {
         if e.contains("login") || e.contains("log in") || e.contains("401") || e.contains("authenticat") { return "Claude is signed out. Run claude auth login in Terminal." }
         if e.contains("overloaded") || e.contains("529") || e.contains("500") { return "Claude is busy right now. Please try again in a moment." }
         if e.contains("connect") || e.contains("network") { return "Could not reach Claude. Please check your internet connection." }
+        if e.contains("claude not found") { return "The claude command was not found. Step 1 of INSTALL.md shows how to add it; then reopen Velo." }
+        if e.contains("unknown option") { return "Your Claude Code is too old for Velo. Run claude update in Terminal, then try again." }
         return "Claude did not answer. Please say it once more."
     }
     private(set) var generation = 0      // +1 each time the brain is restarted (a new brain is given the earlier conversation)
@@ -129,7 +131,12 @@ final class Brain {
                        "--model", cfg.model, "--effort", cfg.effort, "--tools", "", "--system-prompt", prompt]
         p.currentDirectoryURL = Config.dir
         let inP = Pipe(), outP = Pipe()
-        p.standardInput = inP; p.standardOutput = outP; p.standardError = FileHandle.nullDevice
+        let errP = Pipe(); p.standardInput = inP; p.standardOutput = outP; p.standardError = errP
+        errP.fileHandleForReading.readabilityHandler = { [weak self] h in
+            let d = h.availableData; if d.isEmpty { h.readabilityHandler = nil; return }
+            let s = String(decoding: d, as: UTF8.self)
+            if s.contains("unknown option") { log("claude: \(s.prefix(200))"); self?.lastError = s }
+        }
         outP.fileHandleForReading.readabilityHandler = { [weak self] h in
             let d = h.availableData
             if d.isEmpty { h.readabilityHandler = nil; self?.finish(nil); return }
@@ -183,7 +190,7 @@ final class Brain {
 
     func ask(text: String, jpeg: Data?, timeout: TimeInterval = 90, onAction: (([String: Any]) -> Void)? = nil) -> String? {
         askLock.lock(); defer { askLock.unlock() }
-        if !isRunning { guard start() else { return nil } }
+        if !isRunning { guard start() else { if cfg.resolveClaude() == nil { lastError = "claude not found" }; return nil } }
         var content: [[String: Any]] = []
         if let jpeg = jpeg {
             content.append(["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": jpeg.base64EncodedString()]])

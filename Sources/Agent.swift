@@ -638,6 +638,11 @@ final class Agent {
         var p = pt()
         if let id = a["id"] as? String, let m = Hands.marks[id] { p = m }      // a tag id, when given, is the exact spot
         if dryRun { print("action: \(Journal.describe(a))  \(a)"); return nil }
+        // Without Accessibility, macOS silently drops our clicks and keys: say so instead of pretending
+        if ["click", "move", "drag", "scroll", "type", "key", "tile"].contains(type), !Guard.trusted {
+            overlay?.say("I can't click or type yet. Switch on Velo in System Settings > Privacy & Security > Accessibility.")
+            return "Blocked: Accessibility permission is off. Do not retry; set done=true and tell the user to turn it on"
+        }
         if ["click", "move", "drag"].contains(type), p == nil { return "The coordinates are outside the image" }
         if type == "drag", pt("x2", "y2") == nil { return "The coordinates are outside the image" }
         let target = (type == "click" && p != nil) ? Guard.element(at: p!).label : ""
