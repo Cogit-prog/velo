@@ -67,7 +67,8 @@ final class Crew {
     static func people(_ n: Int) -> String { n == 1 ? "1 crew member" : "\(n) crew members" }
 
     /// Handles anything said about the crew or tools; returns true if it did
-    func handle(_ text: String) -> Bool {
+    func handle(_ said: String) -> Bool {
+        let text = Race.bare(said)                          // from the iPhone or iPad it arrives as "on my Mac, yes"
         let low = text.lowercased(), k = Routes.key(low), w = Set(Routes.words(low))
         func has(_ list: [String]) -> Bool { list.contains(where: { w.contains($0) }) }
         // While a crew is waiting for consent: "yes" → start, "no" → drop it

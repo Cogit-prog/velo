@@ -388,6 +388,7 @@ if args.contains("--selftest") {
     expect(Promises.parse("from now on I'll use Chrome") == nil, "English: not a shortcut phrase")
     expect(Coder.looksLikeCode("write a python script that renames files") && !Coder.looksLikeCode("write an email to my boss"), "English: coding request")
     expect(Crew.parseAssign("in the background, organize my Downloads folder by date") == "organize my Downloads folder by date" && Crew.parseAssign("have the crew sort my receipts") == "sort my receipts" && Crew.parseAssign("what's running in the background") == nil, "English: Crew assign")
+    expect(Agent.saysYes(Race.bare(Remote.aim("yes", "mac")).lowercased()) && Agent.saysNo(Race.bare(Remote.aim("no", "mac")).lowercased()) && Crew.parseAssign(Race.bare(Remote.aim("have the crew sort my receipts", "mac"))) == "sort my receipts", "English: answering the Crew from the phone")
     expect(Crew.parseSave("save it as the receipt sorter tool") == "receipt sorter" && Crew.parseSave("list tools") == nil, "English: save as tool")
     expect(Race.parseStart("race: a pomodoro timer") == "a pomodoro timer" && Race.parseStart("a to-do list app in three designs") == "a to-do list app" && Race.parseStart("race cars are fast") == nil, "English: Crew Race start")
     if let (n, more) = Race.parsePick("the second one, make the buttons bigger") { expect(n == 2 && more == "make the buttons bigger", "English: Crew Race pick \(n) / \(more)") } else { expect(false, "English: Crew Race pick") }
