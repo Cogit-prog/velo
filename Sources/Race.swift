@@ -95,8 +95,12 @@ final class Race: NSObject, NSWindowDelegate {
         return nil
     }
 
+    /// From the iPhone or iPad, words arrive as "on my Mac, the second one". The place is not part of the answer.
+    static func bare(_ t: String) -> String { t.lowercased().hasPrefix("on my mac, ") ? String(t.dropFirst(11)) : t }
+
     /// Handles anything said about the Race; returns true if it did
-    func handle(_ text: String) -> Bool {
+    func handle(_ said: String) -> Bool {
+        let text = Race.bare(said)
         let low = text.lowercased(), w = Set(Routes.words(low))
         func has(_ list: [String]) -> Bool { list.contains(where: { w.contains($0) }) }
         if let t = asking, Routes.short(text, 25) {       // waiting for consent
