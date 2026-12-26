@@ -62,7 +62,7 @@ Allow **Accessibility** and **Screen Recording**, then **quit Velo from its menu
 <details>
 <summary>Why build it? Is there a download?</summary>
 
-Velo is not notarized by Apple, so building it lets you read what you run. There is a [prebuilt zip of 0.3.1](https://github.com/Cogit-prog/velo/releases/download/v0.3.1/Velo-0.3.1-macos.zip), but it can be older than the source, and macOS blocks its first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
+Velo is not notarized by Apple, so building it lets you read what you run. There is a [prebuilt zip of 0.3.2](https://github.com/Cogit-prog/velo/releases/download/v0.3.2/Velo-0.3.2-macos.zip), but it can be older than the source, and macOS blocks its first launch until you choose **Open Anyway** in **System Settings → Privacy & Security**.
 </details>
 
 **Remove it:** quit Velo, then move the app, the cloned folder and `~/.velo` to the Trash.
@@ -71,7 +71,7 @@ Velo is not notarized by Apple, so building it lets you read what you run. There
 
 **Try next:** "where do I change the wallpaper?", "draw a diagram: our launch has three phases", "in the background, total the receipts in ~/Desktop/receipts", "race: build a tip calculator".
 
-**It stopped at some step?** [Tell me in an issue](https://github.com/Cogit-prog/velo/issues/new).
+**Tried it?** [Tell me how far you got](https://github.com/Cogit-prog/velo/issues/new?template=install-report.yml). Four quick choices, and a failed install helps just as much. Velo sends me no usage data, so this is the only way I find out.
 
 ## See it
 

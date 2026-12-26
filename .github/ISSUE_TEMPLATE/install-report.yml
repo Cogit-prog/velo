@@ -1,0 +1,73 @@
+name: Install report
+description: Tell me if Velo opened on your Mac. Failed installs are just as useful.
+title: "Install report"
+labels: ["install-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying Velo. **This report is public and shows your GitHub name.**
+
+        Please don't attach screenshots, recordings, logs or files from `~/.velo`. They can show private windows, names or messages. If you quote an error, take out your user name and folder paths first.
+  - type: dropdown
+    id: result
+    attributes:
+      label: How far did you get?
+      options:
+        - It did not install
+        - It installed but did not open
+        - It opened, but my first request did not work
+        - It opened and did what I asked
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: How did you install it?
+      options:
+        - Claude Code did it for me
+        - I ran build.sh myself
+        - I used the prebuilt zip
+    validations:
+      required: true
+  - type: dropdown
+    id: macos
+    attributes:
+      label: macOS version
+      options:
+        - macOS 14
+        - macOS 15
+        - macOS 26 or later
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Chip
+      options:
+        - Apple silicon
+        - Intel
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: found
+    attributes:
+      label: How did you come across Velo? (optional)
+      description: I only count people who found it by themselves. If you leave this empty, your report still helps but is not counted.
+      options:
+        - I found it by myself (a post, video, list or search)
+        - I know the maker, or was asked personally
+  - type: textarea
+    id: notes
+    attributes:
+      label: Where did it stop, or what surprised you? (optional)
+      description: One sentence is enough. Text only.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you send
+      options:
+        - label: I checked that there is nothing private in this report.
+          required: true

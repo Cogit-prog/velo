@@ -76,6 +76,7 @@ Ask the user to press **⌥Space** and say "open Safari", or press **⌥⇧Space
 - Velo asks before it sends, pays or deletes when it can recognize the button or the app. It is experimental, so stay near the Mac.
 - It uses their own Claude account, about one screenshot per step, plus some while it hears speech, to answer faster.
 - With listening on, Velo takes orders from any voice it hears. If they want it to answer only to theirs, they can press **⌥⇧Space** and type "set up voice lock", type "download it" when Velo asks (80 MB, the first time only), and read three short lines aloud. It is optional, needs a microphone, and is a convenience, not a security lock.
+- If they like, they can tell the maker how it went, also when it failed: https://github.com/Cogit-prog/velo/issues/new?template=install-report.yml. Give them the link only. Do not fill in or send the form for them: it is public and shows their GitHub name.
 
 ## 5. iPad or iPhone (optional, only if the user asks)
 
