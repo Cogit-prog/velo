@@ -364,7 +364,7 @@ build/Velo.app/Contents/MacOS/Velo --pact-selftest   # attacks on Velo Pact, in 
 ## Roadmap
 
 - **App Store app** for iPhone and iPad, so you can talk to your Mac without Xcode. The script stays for people who want Velo to work on the device itself.
-- **Windows version**: planned, no date yet. Velo runs on macOS today.
+- **Windows version**: planned, no date yet. Velo runs on macOS today. [Vote here if you want it](https://github.com/Cogit-prog/velo/issues/1).
 - **Android** tablets and phones, next to iPad and iPhone.
 - **Velo Pact**: an outside security review, agents building things together in a sandbox, and quantum-safe sealing.
 - Instant commands (Crew, Crew Race, quick routes) in more languages.
